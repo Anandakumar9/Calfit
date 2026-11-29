@@ -1,0 +1,57 @@
+# Fitwise
+
+Calm, evidence-informed fitness, nutrition, hydration, sleep, and wellness companion built with React, TypeScript, Tailwind CSS, Supabase (PostgreSQL + Auth + Row Level Security), and Cloudflare Pages + Workers AI.
+
+> **Important:** Fitwise is a general wellness companion for adults 18+—not a medical device or clinical service.
+
+## Prerequisites
+- Node.js `22+` and npm
+- A free [Supabase](https://supabase.com/) project (already provisioned in `.env.local` for local dev with the `Calfit` project)
+- Optional: A free [Cloudflare Pages](https://pages.cloudflare.com/) account for deploying the app + `/api/coach` Workers AI function
+
+## Local Setup & Run
+1. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (never add service-role keys to `.env.local`).
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## Tests & Verification
+- Type check: `npm run lint`
+- Unit & integration tests: `npm test`
+- Production build: `npm run build`
+
+## Database Migrations
+All SQL schema and RLS migrations are in `supabase/migrations/` (and applied to the `Calfit` Supabase project):
+- `001_milestone1_core.sql` — `profiles`, `user_preferences`, `targets`, `body_metrics`, `audit_events`
+- `002_milestone2_trackers.sql` — `water_logs`, `sleep_logs`, `wellness_checkins`, `habit_definitions`, `habit_logs`, `daily_activity_logs`
+- `003_milestone3_food.sql` — `meal_logs`, `meal_plans`
+- `004_milestone4_workouts.sql` — `workout_plans`, `workout_logs`, `workout_recommendations`
+- `005_milestone5_6_governance.sql` — `content_sources` (admin writes gated by `app_metadata.role = 'admin'`)
+- `006_milestone7_dpdp_pwa.sql` — `consent_version`, `consent_given_at` on `profiles`
+
+## Enabling Free OAuth Sign-In (Google, Slack, GitHub)
+1. In **Supabase Dashboard → Authentication → Providers**, enable **Google**, **Slack (OIDC)**, and **GitHub** with their free OAuth Client ID & Secret.
+2. Add redirect URLs in **Supabase → Authentication → URL Configuration**:
+   - `http://localhost:5173/**` (local dev)
+   - `https://<your-pages-subdomain>.pages.dev/**` (production)
+3. See [docs/dpdp-and-compliance-checklist.md](docs/dpdp-and-compliance-checklist.md) for DPDP Act 2023 and Google OAuth consent screen steps.
+
+## Installing on Android / iOS (Free Chrome PWA)
+- Once deployed over HTTPS on Cloudflare Pages, users on Android Chrome can tap **Install app** (or Profile → **Install Fitwise app**), and iOS Safari users can tap **Share → Add to Home Screen**—with zero App Store or Play Store fees.
+
+## Deploying to Cloudflare Pages (₹0 Free Tier)
+1. Push your repository to GitHub.
+2. Connect the repository in **Cloudflare Dashboard → Workers & Pages → Create → Pages**.
+   - Build command: `npm run build`
+   - Output directory: `dist`
+3. Add environment variables in Cloudflare Pages Settings:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`
+   - Optional server-only secret for full Auth user deletion: `SUPABASE_SERVICE_ROLE_KEY`
+4. To enable free-tier open-source AI (`@cf/meta/llama-3.2-3b-instruct`, 10,000 neurons/day) on `/api/coach`, bind **Workers AI** to the variable name `AI` in Cloudflare Pages → Settings → Functions → Bindings (or uncomment `[ai]` in `wrangler.toml`).
+5. Security headers and CSP are automatically served from `public/_headers`.

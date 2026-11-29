@@ -1,0 +1,51 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { App } from '../../src/App';
+
+describe('DPDP notice, OAuth sign-in options & inline account updates', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('exposes public DPDP Privacy Notice, Google/Slack/GitHub OAuth buttons, and inline display name update', async () => {
+    const { unmount } = render(<App />);
+
+    // 1. Public DPDP & Health Disclaimer page accessible without login
+    const legalLink = await screen.findByRole('link', { name: /privacy policy, dpdp consent notice/i });
+    fireEvent.click(legalLink);
+    expect(await screen.findByRole('heading', { name: /privacy policy, dpdp notice/i })).toBeInTheDocument();
+    expect(screen.getByText(/dpdp act, 2023/i)).toBeInTheDocument();
+
+    // 2. Auth screen shows Google, Slack, GitHub OAuth + DPDP consent on signup
+    unmount();
+    window.history.pushState({}, '', '/auth?mode=signup');
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^slack$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^github$/i })).toBeInTheDocument();
+
+    // Enter demo, complete onboarding, update display name in Profile
+    fireEvent.click(screen.getByRole('button', { name: /continue in local demo mode/i }));
+    expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
+    for (let s = 1; s <= 6; s++) {
+      fireEvent.click(screen.getByRole('button', { name: /^next$/i }));
+    }
+    fireEvent.click(await screen.findByRole('button', { name: /confirm & save targets/i }));
+    expect(await screen.findByRole('heading', { name: /hello,/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('link', { name: /^profile$/i })[0]);
+    const nameInput = await screen.findByLabelText(/display name \/ username/i);
+    fireEvent.change(nameInput, { target: { value: 'Anand K' } });
+    fireEvent.click(screen.getByRole('button', { name: /update name/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/updated your display name/i)).toBeInTheDocument();
+    });
+
+    // Return Home and verify updated display name appears
+    fireEvent.click(screen.getAllByRole('link', { name: /^home$/i })[0]);
+    expect(await screen.findByRole('heading', { name: /hello, anand k/i })).toBeInTheDocument();
+  });
+});
