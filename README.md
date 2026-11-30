@@ -50,6 +50,7 @@ All SQL schema and RLS migrations are in `supabase/migrations/` (and applied to 
    - Name the project **`calfit`** (must match `name = "calfit"` in `wrangler.toml`).
    - **Build command:** `npm run build`
    - **Deploy command:** `npx wrangler deploy` (default)
+   - If Cloudflare shows *"error occurred while installing tools or dependencies"*, set `NODE_VERSION = 22` in Cloudflare Variables and click **Clear build cache** before retrying (`.nvmrc` and `.node-version` are also included).
 3. Add environment variables in Cloudflare Worker Settings → **Variables and Secrets**:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`

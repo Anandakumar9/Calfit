@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../../src/App';
 
-describe('Center AI Companion greeting, breakfast recipe & logging flow', () => {
+describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas', () => {
   beforeEach(() => {
     localStorage.clear();
     window.history.pushState({}, '', '/');
   });
 
-  it('greets user by name, suggests egg-milk pan toast for breakfast ingredients, and logs them', async () => {
+  it('greets user, syncs Voice ON/OFF toggle with Profile Settings, answers vitamins, and suggests meal ideas', async () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
@@ -28,6 +28,18 @@ describe('Center AI Companion greeting, breakfast recipe & logging flow', () => 
       await screen.findByText(/hi anand, what's going on\? how are you\?/i)
     ).toBeInTheDocument();
 
+    // Toggle Voice OFF inside chatbot and verify persisted state syncs to Profile Settings
+    const voiceSwitch = screen.getByRole('switch');
+    expect(voiceSwitch).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(voiceSwitch);
+    await waitFor(() => {
+      expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+    });
+
+    // Test general vitamins & protein knowledge
+    fireEvent.click(screen.getByRole('button', { name: /vitamins & protein/i }));
+    expect(await screen.findByText(/vitamin b12/i)).toBeInTheDocument();
+
     // Submit breakfast ingredient prompt
     const input = screen.getByLabelText(/ask fitwise ai assistant/i);
     fireEvent.change(input, {
@@ -36,12 +48,12 @@ describe('Center AI Companion greeting, breakfast recipe & logging flow', () => 
       },
     });
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
-
     expect(await screen.findByText(/quick protein pan-toast/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /log ingredients/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/logged \d+ item\(s\) to today's food log/i)).toBeInTheDocument();
-    });
+    // Close dialog & verify Profile Settings shows AI assistant voice mode unchecked
+    fireEvent.click(screen.getByRole('button', { name: /close dialog/i }));
+    fireEvent.click(screen.getAllByRole('link', { name: /^profile$/i })[0]);
+    const settingsVoiceCheckbox = await screen.findByLabelText(/ai assistant voice mode/i);
+    expect(settingsVoiceCheckbox).not.toBeChecked();
   });
 });

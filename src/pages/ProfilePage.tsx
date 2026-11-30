@@ -65,6 +65,7 @@ export function ProfilePage() {
   const preferences = bundle?.preferences;
   const showCalories = preferences?.privacyPreferences?.calorie_tracking_enabled !== false;
   const showWeight = preferences?.privacyPreferences?.weight_tracking_enabled !== false;
+  const aiVoiceEnabled = preferences?.privacyPreferences?.ai_voice_enabled !== false;
 
   async function handleSaveDisplayName(e: React.FormEvent) {
     e.preventDefault();
@@ -107,7 +108,7 @@ export function ProfilePage() {
   }
 
   async function togglePrivacy(
-    key: 'calorie_tracking_enabled' | 'weight_tracking_enabled',
+    key: 'calorie_tracking_enabled' | 'weight_tracking_enabled' | 'ai_voice_enabled',
     nextVal: boolean
   ) {
     if (!user) return;
@@ -115,6 +116,7 @@ export function ProfilePage() {
     const nextPrefs = {
       weight_tracking_enabled: key === 'weight_tracking_enabled' ? nextVal : showWeight,
       calorie_tracking_enabled: key === 'calorie_tracking_enabled' ? nextVal : showCalories,
+      ai_voice_enabled: key === 'ai_voice_enabled' ? nextVal : aiVoiceEnabled,
     };
     try {
       await updatePrivacyToggles({ userId: user.id, isDemo, privacyPreferences: nextPrefs });
@@ -335,6 +337,22 @@ export function ProfilePage() {
             disabled={savingPrivacy}
             checked={showWeight}
             onChange={(e) => togglePrivacy('weight_tracking_enabled', e.target.checked)}
+            className="h-5 w-5 rounded"
+          />
+        </label>
+
+        <label className="flex items-center justify-between gap-4 cursor-pointer">
+          <div>
+            <div className="text-sm font-medium">AI assistant voice mode</div>
+            <div className="text-xs text-[var(--muted)]">
+              When turned off, the AI chatbot will not speak aloud unless you turn voice back on.
+            </div>
+          </div>
+          <input
+            type="checkbox"
+            disabled={savingPrivacy}
+            checked={aiVoiceEnabled}
+            onChange={(e) => togglePrivacy('ai_voice_enabled', e.target.checked)}
             className="h-5 w-5 rounded"
           />
         </label>

@@ -8,7 +8,6 @@ import {
   Mic,
   MicOff,
   Send,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import {
 import { buildMealIdeaFromPrompt, type IngredientRecipeIdea } from '../../engine/mealIdeas';
 import { sanitizePlainText } from '../../utils/sanitize';
 import { useAuth } from '../../context/AuthContext';
-import { fetchUserBundle } from '../../services/profileService';
+import { fetchUserBundle, updatePrivacyToggles } from '../../services/profileService';
 import { addMealLog } from '../../services/foodService';
 import { NativeDialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
@@ -36,7 +35,6 @@ interface ChatMessage {
   text: string;
   recipeIdea?: IngredientRecipeIdea | null;
   safetyNotes?: string[];
-  scanPreviewText?: string;
 }
 
 interface SpeechRecognitionInstance {
@@ -72,18 +70,40 @@ export function AiCompanionDialog({
 
   const displayName = bundle?.profile?.displayName || 'Friend';
   const declaredAllergens = bundle?.preferences?.allergens ?? [];
+  const savedVoiceEnabled = bundle?.preferences?.privacyPreferences?.ai_voice_enabled !== false;
 
-  const greetingText = `Hi ${displayName}, what's going on? How are you? What do you want to know? Do you want a workout plan, food, or something else?`;
+  const greetingText = `Hi ${displayName}, what's going on? How are you? What would you like to know—a workout plan, food, vitamins, protein, or something else?`;
 
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [inputText, setInputText] = React.useState('');
   const [listening, setListening] = React.useState(false);
-  const [speakAloud, setSpeakAloud] = React.useState(false);
   const [voiceNotice, setVoiceNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [loggedFeedback, setLoggedFeedback] = React.useState<string | null>(null);
 
-  // Reset greeting when opened
+  function speakText(text: string, allowed: boolean) {
+    if (!allowed || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore synthesis unavailability
+    }
+  }
+
+  function stopSpeaking() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  // Greet when opened and speak only if AI Voice is enabled
   React.useEffect(() => {
     if (open) {
       setMessages([
@@ -95,11 +115,16 @@ export function AiCompanionDialog({
       ]);
       setLoggedFeedback(null);
       setVoiceNotice(null);
+      if (savedVoiceEnabled && initialMode !== 'camera') {
+        speakText(greetingText, true);
+      }
       if (initialMode === 'camera') {
         setTimeout(() => cameraInputRef.current?.click(), 120);
       }
+    } else {
+      stopSpeaking();
     }
-  }, [open, greetingText, initialMode]);
+  }, [open, greetingText, initialMode, savedVoiceEnabled]);
 
   const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
 
@@ -111,20 +136,37 @@ export function AiCompanionDialog({
         (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
     );
 
-  function speakText(text: string) {
-    if (!speakAloud || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 1;
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Ignore synthesis unavailability
+  async function toggleVoiceSetting() {
+    if (!user) return;
+    const nextVal = !savedVoiceEnabled;
+    if (!nextVal) {
+      stopSpeaking();
+      if (listening) {
+        recognitionRef.current?.stop();
+        setListening(false);
+      }
     }
+    const prevPrefs = bundle?.preferences?.privacyPreferences ?? {
+      weight_tracking_enabled: true,
+      calorie_tracking_enabled: true,
+    };
+    await updatePrivacyToggles({
+      userId: user.id,
+      isDemo,
+      privacyPreferences: {
+        ...prevPrefs,
+        ai_voice_enabled: nextVal,
+      },
+    });
+    await queryClient.invalidateQueries({ queryKey: ['userBundle', user.id, isDemo] });
   }
 
   function startVoiceInput() {
     setVoiceNotice(null);
+    if (!savedVoiceEnabled) {
+      setVoiceNotice('Voice assistant is currently turned off. Turn Voice ON above or type below.');
+      return;
+    }
     if (!speechSupported) {
       setVoiceNotice('Voice recognition is not supported in this browser—please type below instead.');
       return;
@@ -178,10 +220,10 @@ export function AiCompanionDialog({
       { id: crypto.randomUUID(), role: 'user', text: clean },
     ]);
 
-    // 1. Check if user is asking for a quick meal from ingredients on hand
+    // Check if user listed specific ingredients on hand
     const recipeIdea = buildMealIdeaFromPrompt(clean, declaredAllergens);
     if (recipeIdea) {
-      const replyText = `Here is a quick, hassle-free idea: ${recipeIdea.title}.`;
+      const replyText = `Here is a quick option: ${recipeIdea.title}.`;
       setMessages((prev) => [
         ...prev,
         {
@@ -191,11 +233,11 @@ export function AiCompanionDialog({
           recipeIdea,
         },
       ]);
-      speakText(`${replyText} ${recipeIdea.steps.join(' ')}`);
+      speakText(`${replyText} ${recipeIdea.steps.join(' ')}`, savedVoiceEnabled);
       return;
     }
 
-    // 2. Otherwise query server-side open-source AI (/api/coach) with deterministic fallback
+    // Query general knowledge + in-app personal context via /api/coach with deterministic fallback
     setBusy(true);
     const safeFoodIds = filterSafeFoods(FOOD_CATALOG, {
       dietaryPattern: bundle?.profile?.dietaryPattern ?? 'omnivore',
@@ -259,7 +301,7 @@ export function AiCompanionDialog({
         safetyNotes: finalReply.safetyNotes,
       },
     ]);
-    speakText(combinedText);
+    speakText(combinedText, savedVoiceEnabled);
   }
 
   async function handleFoodCameraCapture(e: React.ChangeEvent<HTMLInputElement>) {
@@ -309,7 +351,6 @@ export function AiCompanionDialog({
       if (res.ok) {
         const data = (await res.json()) as {
           detectedItemsText?: string;
-          confidenceNote?: string;
           fallback?: boolean;
         };
         if (data.detectedItemsText) {
@@ -319,8 +360,7 @@ export function AiCompanionDialog({
             {
               id: crypto.randomUUID(),
               role: 'assistant',
-              text: `Detected from photo (please confirm portions & hidden oils): ${data.detectedItemsText}`,
-              scanPreviewText: data.detectedItemsText,
+              text: `Detected from photo (confirm portions & hidden oils): ${data.detectedItemsText}`,
               recipeIdea: parsed.items.length
                 ? {
                     title: 'Detected Photo Items (Review Before Logging)',
@@ -357,7 +397,7 @@ export function AiCompanionDialog({
       {
         id: crypto.randomUUID(),
         role: 'assistant',
-        text: 'Photo checked in memory (not stored). Type what is on your plate (for example: "2 roti 1 bowl dal" or "2 bread 1 spoon peanut butter") so we can calculate exact verified macros and allergies.',
+        text: 'Photo checked in memory (not stored). Type what is on your plate (e.g., "2 roti 1 bowl dal") so we can calculate exact verified macros and allergies.',
       },
     ]);
   }
@@ -394,23 +434,28 @@ export function AiCompanionDialog({
   }
 
   return (
-    <NativeDialog open={open} onClose={onClose} title="Fitwise AI Companion">
+    <NativeDialog open={open} onClose={onClose} title="Fitwise AI Assistant">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
-            <Badge tone="primary">Text · Voice · Ephemeral Camera</Badge>
-          </div>
+          <Badge tone="primary">Nutrition · Workouts · Vitamins · App Help</Badge>
+
           <button
             type="button"
-            onClick={() => setSpeakAloud((s) => !s)}
-            className="inline-flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--text)] cursor-pointer"
+            role="switch"
+            aria-checked={savedVoiceEnabled}
+            onClick={() => void toggleVoiceSetting()}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium cursor-pointer ${
+              savedVoiceEnabled
+                ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+            }`}
           >
-            {speakAloud ? (
-              <Volume2 className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+            {savedVoiceEnabled ? (
+              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <VolumeX className="h-4 w-4" aria-hidden="true" />
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{speakAloud ? 'Voice reply on' : 'Voice reply off'}</span>
+            <span>{savedVoiceEnabled ? 'Voice ON' : 'Voice OFF'}</span>
           </button>
         </div>
 
@@ -425,20 +470,8 @@ export function AiCompanionDialog({
           onChange={handleFoodCameraCapture}
         />
 
-        {/* Quick starter buttons */}
+        {/* Quick in-app & general knowledge shortcuts */}
         <div className="flex flex-wrap gap-1.5">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              void submitPrompt(
-                'I want to make breakfast. I had these items: brown bread, two eggs, and some milk'
-              )
-            }
-          >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Breakfast idea
-          </Button>
           <Button
             size="sm"
             variant="secondary"
@@ -447,15 +480,24 @@ export function AiCompanionDialog({
               navigate('/plan');
             }}
           >
-            Workout plan
+            Open workout & meal plan
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => {
+              onClose();
+              navigate('/track');
+            }}
           >
-            <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-            Scan food photo
+            Log food / water / workout
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => void submitPrompt('What vitamins and protein foods should I include?')}
+          >
+            Vitamins & protein
           </Button>
         </div>
 
@@ -559,7 +601,7 @@ export function AiCompanionDialog({
             aria-label="Ask Fitwise AI assistant"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            placeholder="Type or tap mic / camera…"
+            placeholder="Ask anything or type ingredients…"
             className={inputBaseClass}
           />
 

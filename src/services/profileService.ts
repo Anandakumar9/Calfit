@@ -36,7 +36,11 @@ export interface UserPreferencesRecord {
   equipment: string[];
   movementLimitations: string[];
   sleepRoutine: { averageSleepHours: number; sleepQuality: number; stressLevel: string };
-  privacyPreferences: { weight_tracking_enabled: boolean; calorie_tracking_enabled: boolean };
+  privacyPreferences: {
+    weight_tracking_enabled: boolean;
+    calorie_tracking_enabled: boolean;
+    ai_voice_enabled?: boolean;
+  };
 }
 
 export interface UserTargetRecord {
@@ -416,7 +420,11 @@ export async function saveOnboardingAndTargets(params: {
 export async function updatePrivacyToggles(params: {
   userId: string;
   isDemo: boolean;
-  privacyPreferences: { weight_tracking_enabled: boolean; calorie_tracking_enabled: boolean };
+  privacyPreferences: {
+    weight_tracking_enabled: boolean;
+    calorie_tracking_enabled: boolean;
+    ai_voice_enabled?: boolean;
+  };
 }) {
   if (params.isDemo || !supabase) {
     const raw = localStorage.getItem(`${DEMO_STORAGE_KEY}:${params.userId}`);

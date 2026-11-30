@@ -111,6 +111,25 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
     };
   }
 
+  if (q.includes('vitamin') || q.includes('mineral') || q.includes('b12') || q.includes('vitamin d') || q.includes('iron') || q.includes('calcium')) {
+    return {
+      summary:
+        'Vitamins and minerals work best from varied whole foods first. Common nutrients to pay attention to include Vitamin D, Vitamin B12 (especially in vegetarian/vegan diets), iron, calcium, and magnesium.',
+      recommendations: [
+        'Include colourful vegetables, fruits, pulses/dal, seeds, and dairy or fortified foods across the week.',
+        'If you follow a vegetarian or vegan diet, discuss Vitamin B12 and Vitamin D blood checks with a doctor before taking supplements.',
+        'Pair iron-rich plant foods (spinach, lentils, chana) with Vitamin C (lemon, amla, citrus) to aid absorption.',
+      ],
+      assumptions: [`Dietary pattern: ${ctx.dietaryPattern}`, 'Educational nutrition guidance only.'],
+      safetyNotes: ['Do not take high-dose supplements without clinician lab testing and guidance.'],
+      sourceIds: ['edu_energy_macros'],
+      recommendedFoodIds: [],
+      recommendedExerciseIds: [],
+      needsUserConfirmation: true,
+      providerUsed: 'deterministic_knowledge_engine',
+    };
+  }
+
   if (req.topicHint === 'meal_swap' || q.includes('food') || q.includes('meal') || q.includes('protein')) {
     const safeChoices = FOOD_CATALOG.filter(
       (f) => ctx.eligibleFoodIds.includes(f.id) && findFoodAllergenConflicts(f, ctx.allergens).length === 0
