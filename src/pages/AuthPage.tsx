@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Field, inputBaseClass } from '../components/ui/Field';
-import { AppleLogo, GitHubLogo, GoogleLogo, SlackLogo } from '../components/ui/OAuthIcons';
+import { GitHubLogo, GoogleLogo, SlackLogo } from '../components/ui/OAuthIcons';
 
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,7 +38,7 @@ export function AuthPage() {
     setSearchParams({ mode: nextMode });
   }
 
-  async function handleOAuth(provider: 'google' | 'apple' | 'github' | 'slack_oidc') {
+  async function handleOAuth(provider: 'google' | 'github' | 'slack_oidc') {
     setFormError(null);
     setInfoMsg(null);
     if (!supabase) {
@@ -230,7 +230,7 @@ export function AuthPage() {
                 <p className="text-xs text-[var(--muted)] text-center">
                   Quick {mode === 'signup' ? 'sign-up' : 'sign-in'} (you can update your name or password later in Profile)
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   <Button
                     variant="secondary"
                     disabled={submitting}
@@ -240,33 +240,26 @@ export function AuthPage() {
                     <GoogleLogo />
                     <span>Continue with Google</span>
                   </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={submitting}
-                    onClick={() => handleOAuth('apple')}
-                    className="w-full"
-                  >
-                    <AppleLogo />
-                    <span>Continue with Apple</span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={submitting}
-                    onClick={() => handleOAuth('slack_oidc')}
-                    className="w-full"
-                  >
-                    <SlackLogo />
-                    <span>Continue with Slack</span>
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={submitting}
-                    onClick={() => handleOAuth('github')}
-                    className="w-full"
-                  >
-                    <GitHubLogo />
-                    <span>Continue with GitHub</span>
-                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="secondary"
+                      disabled={submitting}
+                      onClick={() => handleOAuth('slack_oidc')}
+                      className="w-full"
+                    >
+                      <SlackLogo />
+                      <span>Continue with Slack</span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={submitting}
+                      onClick={() => handleOAuth('github')}
+                      className="w-full"
+                    >
+                      <GitHubLogo />
+                      <span>Continue with GitHub</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 

@@ -257,7 +257,7 @@ export function ProfilePage() {
               <Field
                 id="profile-new-password"
                 label="Set or change password"
-                hint="Useful if you signed in via Google, Apple, Slack, or GitHub and also want email password login."
+                hint="Useful if you signed in via Google, Slack, or GitHub and also want email password login."
               >
                 <input
                   id="profile-new-password"

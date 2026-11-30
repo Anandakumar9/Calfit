@@ -8,7 +8,7 @@ describe('DPDP notice, OAuth sign-in options & inline account updates', () => {
     window.history.pushState({}, '', '/');
   });
 
-  it('exposes public DPDP Privacy Notice, branded Google/Apple/Slack/GitHub buttons, no demo logins, and inline display name update', async () => {
+  it('exposes public DPDP Privacy Notice, branded Google/Slack/GitHub buttons, no Apple/demo logins, and inline display name update', async () => {
     const { unmount } = render(<App />);
 
     // 1. Landing has NO demo button & public DPDP link is accessible without login
@@ -18,15 +18,15 @@ describe('DPDP notice, OAuth sign-in options & inline account updates', () => {
     expect(await screen.findByRole('heading', { name: /privacy policy, dpdp notice/i })).toBeInTheDocument();
     expect(screen.getByText(/dpdp act, 2023/i)).toBeInTheDocument();
 
-    // 2. Auth screen shows Google, Apple, Slack, GitHub branded buttons & NO demo mode button
+    // 2. Auth screen shows Google, Slack, GitHub branded buttons & NO Apple/demo buttons
     unmount();
     window.history.pushState({}, '', '/auth?mode=signup');
     render(<App />);
 
     expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /continue with apple/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue with slack/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /continue with github/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /apple/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument();
 
     // Verify Forgot password prompt in Sign in mode validates email first

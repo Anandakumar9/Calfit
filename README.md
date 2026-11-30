@@ -34,8 +34,8 @@ All SQL schema and RLS migrations are in `supabase/migrations/` (and applied to 
 - `005_milestone5_6_governance.sql` — `content_sources` (admin writes gated by `app_metadata.role = 'admin'`)
 - `006_milestone7_dpdp_pwa.sql` — `consent_version`, `consent_given_at` on `profiles`
 
-## Enabling Free OAuth Sign-In (Google, Slack, GitHub, Apple)
-1. In **Supabase Dashboard → Authentication → Providers**, enable **Google**, **Slack (OIDC)**, **GitHub** (₹0), and **Apple** (requires an Apple Developer account) with their OAuth Client ID & Secret.
+## Enabling Free OAuth Sign-In (Google, Slack, GitHub)
+1. In **Supabase Dashboard → Authentication → Providers**, enable **Google**, **Slack (OIDC)**, and **GitHub** (all free at ₹0) with their OAuth Client ID & Secret.
 2. Add redirect URLs in **Supabase → Authentication → URL Configuration**:
    - `https://calfit.anandakumargutti.workers.dev/**` (production)
    - `http://localhost:5173/**` (local dev)
