@@ -22,5 +22,5 @@
 - **Testing:** Vitest (unit & integration), Testing Library, Playwright (E2E mobile + desktop).
 
 ## Current Milestone
-- **Active:** Milestones 0–8 complete & tested (`14` test files, `51` tests passing, `0` npm vulnerabilities, `0` Supabase security lints, `wrangler deploy --dry-run` verified). Includes hardened `worker/index.ts`, center AI Voice/Text/Camera Avatar, DPDP consent, OAuth, and PWA.
+- **Active:** Milestones 0–8 complete, tested & live deployed on Cloudflare Workers (`https://calfit.anandakumargutti.workers.dev`). Includes hardened `worker/index.ts`, Workers AI + observability bindings, center AI Voice/Text/Camera Avatar, DPDP consent, OAuth, and PWA.
 - Update `docs/implementation-status.md` after every milestone.
