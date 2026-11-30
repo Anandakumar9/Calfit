@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const waterLogSchema = z.object({
   amountMl: z.coerce
-    .number({ invalid_type_error: 'Enter water amount' })
+    .number({ error: 'Enter water amount' })
     .int()
     .min(25, 'Minimum 25 ml')
     .max(3000, 'Single entry max is 3,000 ml (log split servings instead)'),

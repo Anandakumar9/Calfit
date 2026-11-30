@@ -22,5 +22,5 @@
 - **Testing:** Vitest (unit & integration), Testing Library, Playwright (E2E mobile + desktop).
 
 ## Current Milestone
-- **Active:** Milestones 0–7 complete & tested (`12` test files, `45` tests passing, `0` Supabase security lints). Includes DPDP Act 2023 consent & docs, Google/Slack/GitHub OAuth, account/password updates, and Chrome PWA installability.
+- **Active:** Milestones 0–8 complete & tested (`14` test files, `51` tests passing, `0` npm vulnerabilities, `0` Supabase security lints, `wrangler deploy --dry-run` verified). Includes hardened `worker/index.ts`, center AI Voice/Text/Camera Avatar, DPDP consent, OAuth, and PWA.
 - Update `docs/implementation-status.md` after every milestone.

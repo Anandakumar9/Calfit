@@ -44,14 +44,15 @@ All SQL schema and RLS migrations are in `supabase/migrations/` (and applied to 
 ## Installing on Android / iOS (Free Chrome PWA)
 - Once deployed over HTTPS on Cloudflare Pages, users on Android Chrome can tap **Install app** (or Profile → **Install Fitwise app**), and iOS Safari users can tap **Share → Add to Home Screen**—with zero App Store or Play Store fees.
 
-## Deploying to Cloudflare Pages (₹0 Free Tier)
-1. Push your repository to GitHub.
-2. Connect the repository in **Cloudflare Dashboard → Workers & Pages → Create → Pages**.
-   - Build command: `npm run build`
-   - Output directory: `dist`
-3. Add environment variables in Cloudflare Pages Settings:
+## Deploying to Cloudflare Workers & Static Assets (₹0 Free Tier — Default)
+1. Push your repository to GitHub (`Anandakumar9/Calfit`).
+2. In **Cloudflare Dashboard → Workers & Pages → Create → Import a repository**:
+   - Name the project **`calfit`** (must match `name = "calfit"` in `wrangler.toml`).
+   - **Build command:** `npm run build`
+   - **Deploy command:** `npx wrangler deploy` (default)
+3. Add environment variables in Cloudflare Worker Settings → **Variables and Secrets**:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_PUBLISHABLE_KEY`
    - Optional server-only secret for full Auth user deletion: `SUPABASE_SERVICE_ROLE_KEY`
-4. To enable free-tier open-source AI (`@cf/meta/llama-3.2-3b-instruct`, 10,000 neurons/day) on `/api/coach`, bind **Workers AI** to the variable name `AI` in Cloudflare Pages → Settings → Functions → Bindings (or uncomment `[ai]` in `wrangler.toml`).
-5. Security headers and CSP are automatically served from `public/_headers`.
+4. To enable free-tier open-source AI (`@cf/meta/llama-3.2-3b-instruct` + Vision `@cf/meta/llama-3.2-11b-vision-instruct`, 10,000 neurons/day) on `/api/coach` and `/api/food-scan`, bind **Workers AI** to the variable name `AI` in Cloudflare Dashboard → Settings → Bindings (or uncomment `[ai]` in `wrangler.toml`).
+5. Security headers, strict CSP, CORS validation, and rate limiting are enforced automatically by `worker/index.ts` and `public/_headers`.

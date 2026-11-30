@@ -70,7 +70,14 @@ export function LegalPage() {
             <li><strong>Grievance Officer Contact (Placeholder before Launch):</strong> Replace with registered Grievance Officer name & official email (e.g., <code>privacy@your-domain</code>) before public launch.</li>
           </ul>
 
-          <h2 className="text-[var(--text)] font-semibold pt-2">4. Allergy Safety Notice</h2>
+          <h2 className="text-[var(--text)] font-semibold pt-2">4. Minimal Device Permissions (Privacy First)</h2>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>Fitwise <strong>never</strong> accesses Phone Calls, SMS/Messages, Contacts, Location/GPS, or Payments.</li>
+            <li><strong>Camera & Microphone:</strong> Requested only at the moment you tap the Food Camera or Voice Assistant button. Food photos are analyzed in memory and never stored on our servers.</li>
+            <li><strong>Future Wearable Sync (Bluetooth / Wi-Fi):</strong> Reserved strictly for optional future hardware devices (ring, strap, headband) with explicit user consent.</li>
+          </ul>
+
+          <h2 className="text-[var(--text)] font-semibold pt-2">5. Allergy Safety Notice</h2>
           <p>
             While Fitwise treats declared allergens as hard exclusions in generated meal plans and swaps, packaged foods and recipes vary. Always check ingredient labels for cross-contamination warnings.
           </p>

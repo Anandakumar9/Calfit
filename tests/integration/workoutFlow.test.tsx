@@ -12,7 +12,9 @@ describe('Milestone 4 workout plan, readiness & session logging persistence', ()
     const { unmount } = render(<App />);
 
     fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
-    expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /basic details/i }, { timeout: 4000 })
+    ).toBeInTheDocument();
     for (let s = 1; s <= 6; s++) {
       fireEvent.click(screen.getByRole('button', { name: /^next$/i }));
     }

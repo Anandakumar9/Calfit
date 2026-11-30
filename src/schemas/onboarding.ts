@@ -18,18 +18,18 @@ export const onboardingFormSchema = z.object({
   // Step 1: Basic details
   displayName: z.string().trim().max(80).optional().default(''),
   ageYears: z.coerce
-    .number({ invalid_type_error: 'Enter your age in years' })
+    .number({ error: 'Enter your age in years' })
     .int('Age must be a whole number')
     .min(13, 'Enter a valid age')
     .max(120, 'Enter an age under 120'),
   sexForFormula: z.enum(['male', 'female', 'prefer_not_to_say']).default('prefer_not_to_say'),
   preferredUnits: z.enum(['metric', 'imperial']).default('metric'),
   heightCm: z.coerce
-    .number({ invalid_type_error: 'Enter your height' })
+    .number({ error: 'Enter your height' })
     .min(90, 'Height must be at least 90 cm')
     .max(250, 'Height must be under 250 cm'),
   currentWeightKg: z.coerce
-    .number({ invalid_type_error: 'Enter your current weight' })
+    .number({ error: 'Enter your current weight' })
     .min(25, 'Weight must be at least 25 kg')
     .max(350, 'Weight must be under 350 kg'),
   goalWeightKg: z.preprocess(
@@ -90,7 +90,13 @@ export const onboardingFormSchema = z.object({
       eatingDisorderHistory: z.boolean().default(false),
       healthConditionOrMedication: z.boolean().default(false),
     })
-    .default({}),
+    .default({
+      under18: false,
+      pregnantOrBreastfeeding: false,
+      medicalRestriction: false,
+      eatingDisorderHistory: false,
+      healthConditionOrMedication: false,
+    }),
 });
 
 export type OnboardingFormValues = z.infer<typeof onboardingFormSchema>;
