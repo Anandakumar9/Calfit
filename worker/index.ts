@@ -217,12 +217,15 @@ async function handleAccountDelete(request: Request, env: WorkerEnv): Promise<Re
     );
   }
 
+  const adminKey = env.SUPABASE_SERVICE_ROLE_KEY;
+  const adminHeaders: Record<string, string> = { apikey: adminKey };
+  if (!adminKey.startsWith('sb_secret_')) {
+    adminHeaders.Authorization = `Bearer ${adminKey}`;
+  }
+
   const delRes = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/admin/users/${user.id}`, {
     method: 'DELETE',
-    headers: {
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-    },
+    headers: adminHeaders,
   });
 
   if (!delRes.ok) {

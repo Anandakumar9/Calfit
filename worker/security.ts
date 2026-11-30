@@ -119,7 +119,7 @@ export async function verifySupabaseUser(
   if (!authHeader?.startsWith('Bearer ')) return null;
   const token = authHeader.slice(7).trim();
   const supabaseUrl = env.VITE_SUPABASE_URL;
-  const apiKey = env.SUPABASE_SERVICE_ROLE_KEY || env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const apiKey = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl || !apiKey || !token) return null;
 
   const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
