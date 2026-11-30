@@ -1,6 +1,7 @@
 name = "calfit"
 main = "worker/index.ts"
 compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
 
 [assets]
 directory = "./dist"
@@ -8,7 +9,17 @@ not_found_handling = "single-page-application"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
-# To enable free-tier open-source AI (Meta Llama 3.2 3B + Vision) on Cloudflare:
-# Uncomment the two lines below or bind Workers AI to "AI" in Cloudflare Dashboard -> Settings -> Bindings
-# [ai]
-# binding = "AI"
+# Free-tier open-source AI on Cloudflare Workers (10,000 Neurons/day free; graceful fallback if unavailable)
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
