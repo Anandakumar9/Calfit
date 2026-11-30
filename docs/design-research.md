@@ -52,7 +52,7 @@
 
 ## 2. Prioritised Design Comparison Matrix
 
-| Capability | MacroFactor | Cronometer | Lifesum | Fitwise MVP Decision |
+| Capability | MacroFactor | Cronometer | Lifesum | Calfit MVP Decision |
 |---|---|---|---|---|
 | Tone on missed targets | Neutral | Neutral | Mixed | Strictly adherence-neutral & supportive |
 | Food source transparency | High | Very High | Moderate | Show source + "Measured / Sourced / Estimated" badge |

@@ -5,13 +5,16 @@ import { App } from '../../src/App';
 describe('Milestone 4 workout plan, readiness & session logging persistence', () => {
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, '', '/');
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
   });
 
   it('generates weekly workout plan, logs sets with weight, and persists history on reload', async () => {
     const { unmount } = render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
     expect(
       await screen.findByRole('heading', { name: /basic details/i }, { timeout: 4000 })
     ).toBeInTheDocument();

@@ -6,25 +6,39 @@ export interface AuthState {
   user: { id: string; email: string | null } | null;
   session: Session | null;
   isDemo: boolean;
+  isPasswordRecovery: boolean;
   loading: boolean;
-  signInWithDemo: () => void;
+  clearPasswordRecovery: () => void;
   signOut: () => Promise<void>;
 }
 
-const DEMO_SESSION_KEY = 'fitwise_demo_session';
+export const TEST_SESSION_KEY = 'calfit_test_session';
+const IS_TEST_MODE = import.meta.env.MODE === 'test';
 
 const AuthContext = React.createContext<AuthState | undefined>(undefined);
 
+function hasRecoveryParam(): boolean {
+  if (typeof window === 'undefined') return false;
+  const search = new URLSearchParams(window.location.search);
+  return search.get('recovery') === '1' || window.location.hash.includes('type=recovery');
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = React.useState<Session | null>(null);
-  const [demoUser, setDemoUser] = React.useState<{ id: string; email: string | null } | null>(() => {
-    try {
-      const raw = localStorage.getItem(DEMO_SESSION_KEY);
-      return raw ? (JSON.parse(raw) as { id: string; email: string | null }) : null;
-    } catch {
-      return null;
+  const [isPasswordRecovery, setIsPasswordRecovery] = React.useState<boolean>(() =>
+    hasRecoveryParam()
+  );
+  const [testUser, setTestUser] = React.useState<{ id: string; email: string | null } | null>(
+    () => {
+      if (!IS_TEST_MODE) return null;
+      try {
+        const raw = localStorage.getItem(TEST_SESSION_KEY);
+        return raw ? (JSON.parse(raw) as { id: string; email: string | null }) : null;
+      } catch {
+        return null;
+      }
     }
-  });
+  );
   const [loading, setLoading] = React.useState<boolean>(Boolean(supabase));
 
   React.useEffect(() => {
@@ -40,11 +54,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
-      if (nextSession) {
-        localStorage.removeItem(DEMO_SESSION_KEY);
-        setDemoUser(null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
+      if (nextSession && IS_TEST_MODE) {
+        localStorage.removeItem(TEST_SESSION_KEY);
+        setTestUser(null);
       }
       setLoading(false);
     });
@@ -55,19 +72,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const signInWithDemo = React.useCallback(() => {
-    const demo = { id: 'demo-local-user', email: 'demo@fitwise.local' };
-    try {
-      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(demo));
-    } catch {
-      // Ignore
+  const clearPasswordRecovery = React.useCallback(() => {
+    setIsPasswordRecovery(false);
+    if (typeof window !== 'undefined' && window.location.search.includes('recovery=')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('recovery');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}`);
     }
-    setDemoUser(demo);
   }, []);
 
   const signOut = React.useCallback(async () => {
-    localStorage.removeItem(DEMO_SESSION_KEY);
-    setDemoUser(null);
+    if (IS_TEST_MODE) {
+      localStorage.removeItem(TEST_SESSION_KEY);
+      setTestUser(null);
+    }
+    setIsPasswordRecovery(false);
     if (supabase) {
       await supabase.auth.signOut();
     }
@@ -76,14 +95,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const supaUser: User | null = session?.user ?? null;
   const user = supaUser
     ? { id: supaUser.id, email: supaUser.email ?? null }
-    : demoUser;
+    : IS_TEST_MODE
+      ? testUser
+      : null;
 
   const value: AuthState = {
     user,
     session,
-    isDemo: !supaUser && Boolean(demoUser),
+    isDemo: IS_TEST_MODE && !supaUser && Boolean(testUser),
+    isPasswordRecovery,
     loading,
-    signInWithDemo,
+    clearPasswordRecovery,
     signOut,
   };
 

@@ -8,26 +8,41 @@ describe('DPDP notice, OAuth sign-in options & inline account updates', () => {
     window.history.pushState({}, '', '/');
   });
 
-  it('exposes public DPDP Privacy Notice, Google/Slack/GitHub OAuth buttons, and inline display name update', async () => {
+  it('exposes public DPDP Privacy Notice, branded Google/Apple/Slack/GitHub buttons, no demo logins, and inline display name update', async () => {
     const { unmount } = render(<App />);
 
-    // 1. Public DPDP & Health Disclaimer page accessible without login
+    // 1. Landing has NO demo button & public DPDP link is accessible without login
+    expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument();
     const legalLink = await screen.findByRole('link', { name: /privacy policy, dpdp consent notice/i });
     fireEvent.click(legalLink);
     expect(await screen.findByRole('heading', { name: /privacy policy, dpdp notice/i })).toBeInTheDocument();
     expect(screen.getByText(/dpdp act, 2023/i)).toBeInTheDocument();
 
-    // 2. Auth screen shows Google, Slack, GitHub OAuth + DPDP consent on signup
+    // 2. Auth screen shows Google, Apple, Slack, GitHub branded buttons & NO demo mode button
     unmount();
     window.history.pushState({}, '', '/auth?mode=signup');
     render(<App />);
 
     expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^slack$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^github$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue with apple/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue with slack/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /continue with github/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument();
 
-    // Enter demo, complete onboarding, update display name in Profile
-    fireEvent.click(screen.getByRole('button', { name: /continue in local demo mode/i }));
+    // Verify Forgot password prompt in Sign in mode validates email first
+    fireEvent.click(screen.getByRole('tab', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /forgot password\?/i }));
+    expect(await screen.findByText(/enter your account email first/i)).toBeInTheDocument();
+
+    // 3. Seed authenticated test session, complete onboarding, update display name in Profile
+    unmount();
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
+    render(<App />);
+
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
     for (let s = 1; s <= 6; s++) {
       fireEvent.click(screen.getByRole('button', { name: /^next$/i }));

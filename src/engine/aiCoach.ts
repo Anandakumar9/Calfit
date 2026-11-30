@@ -93,12 +93,12 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
     const hormoneTopic = EDUCATIONAL_TOPICS.find((t) => t.id === 'edu_androgens_hormones');
     return {
       summary:
-        'Fitwise is a general fitness and wellness companion, not a doctor, dietitian, or endocrinologist. For medical conditions, injuries, pregnancy, medications, or hormone testing/symptoms, please consult a qualified healthcare professional.',
+        'Calfit is a general fitness and wellness companion, not a doctor, dietitian, or endocrinologist. For medical conditions, injuries, pregnancy, medications, or hormone testing/symptoms, please consult a qualified healthcare professional.',
       recommendations: [
         'Keep training and nutrition conservative until a clinician gives personalised guidance.',
         'Focus on foundational habits: steady sleep, balanced whole foods, and gentle movement if cleared.',
       ],
-      assumptions: ['Based on Fitwise general safety policy (non-clinical scope).'],
+      assumptions: ['Based on Calfit general safety policy (non-clinical scope).'],
       safetyNotes: [
         'Do not use supplements, SARMs, or unprescribed hormones.',
         'Stop exercising immediately if experiencing chest pain, dizziness, or sharp pain.',
@@ -187,7 +187,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
       'Targets are starting estimates derived from your confirmed profile.',
       'Allergens and movement limitations remain locked as hard exclusions.',
     ],
-    safetyNotes: ['Fitwise does not replace medical or clinical nutrition advice.'],
+    safetyNotes: ['Calfit does not replace medical or clinical nutrition advice.'],
     sourceIds: ['edu_energy_macros', 'edu_resistance_progression', 'edu_sleep_hydration'],
     recommendedFoodIds: [],
     recommendedExerciseIds: [],

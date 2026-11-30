@@ -32,7 +32,7 @@ export interface MealPlanRecord {
   userApprovedAt: string | null;
 }
 
-const DEMO_FOOD_KEY = 'fitwise_demo_food_v1';
+const DEMO_FOOD_KEY = 'calfit_demo_food_v1';
 
 interface DemoFoodStore {
   mealLogs: MealLogEntry[];

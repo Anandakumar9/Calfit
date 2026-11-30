@@ -1,8 +1,8 @@
-# AGENTS.md — Fitwise Project Operating Instructions
+# AGENTS.md — Calfit Project Operating Instructions
 
 ## Product & Master Specification
 - Master PRD: `fitness_wellness_global_master_prd_v3.md` (Parts A–M).
-- Working product name: **Fitwise** (branding configurable in `src/config/brand.ts`).
+- Working product name: **Calfit** (branding configurable in `src/config/brand.ts`).
 - Core promise: Calm, trustworthy, evidence-informed fitness, nutrition, hydration, sleep, and wellness companion—**not** a medical device or hormone-manipulation product.
 
 ## Non-Negotiable Principles

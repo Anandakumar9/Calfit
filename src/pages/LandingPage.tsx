@@ -6,7 +6,7 @@ import { Card } from '../components/ui/Card';
 import { useAuth } from '../context/AuthContext';
 
 export function LandingPage() {
-  const { user, signInWithDemo } = useAuth();
+  const { user } = useAuth();
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
@@ -56,14 +56,11 @@ export function LandingPage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={signInWithDemo}
-              className="w-full sm:w-auto"
-            >
-              Try interactive local demo
-            </Button>
+            <Link to="/auth?mode=signin" className="w-full sm:w-auto">
+              <Button variant="secondary" size="lg" className="w-full">
+                Sign in
+              </Button>
+            </Link>
           </div>
         </section>
 

@@ -13,7 +13,7 @@ describe('Validation schemas', () => {
 
   it('accepts valid sign-in credentials', () => {
     const res = authSignInSchema.safeParse({
-      email: 'founder@fitwise.app',
+      email: 'founder@calfit.app',
       password: 'strong-password-123',
     });
     expect(res.success).toBe(true);

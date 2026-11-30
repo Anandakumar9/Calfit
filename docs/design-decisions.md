@@ -4,7 +4,7 @@
 **Target Standard:** WCAG 2.2 AA, Mobile-first PWA, Calm Editorial Wellness Aesthetic
 
 ## 1. Visual Direction ("Warm Mineral & Sage")
-Instead of sterile clinical blue or aggressive neon gym dark-mode, Fitwise uses a **warm mineral paper palette** with a **restrained botanical sage-teal accent** and **warm amber/terracotta** for secondary highlights:
+Instead of sterile clinical blue or aggressive neon gym dark-mode, Calfit uses a **warm mineral paper palette** with a **restrained botanical sage-teal accent** and **warm amber/terracotta** for secondary highlights:
 - **Default Light Theme:** Warm alabaster background (`#F8F7F4`), crisp pure-white elevated cards (`#FFFFFF`), deep charcoal ink (`#18201D`) for high-contrast readability, muted slate (`#5B6762`), hairline borders (`#E4E2DC`).
 - **Dark Theme:** Deep mineral slate (`#111614`), elevated card surface (`#19211E`), soft off-white text (`#F2F4F2`), adjusted sage-mint accent (`#4FB596`) preserving > 4.5:1 contrast.
 - **Primary Accent:** Deep Sage Teal (`#1E7A62` in light mode, `#4FB596` in dark mode) — calm, optimistic, trustworthy.

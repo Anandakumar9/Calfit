@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-export interface FitwiseExportBundle {
+export interface CalfitExportBundle {
   exportedAt: string;
   schemaVersion: string;
   userId: string;
@@ -9,18 +9,18 @@ export interface FitwiseExportBundle {
 }
 
 const DEMO_KEYS_PREFIXES = [
-  'fitwise_demo_bundle_v1',
-  'fitwise_demo_trackers_v1',
-  'fitwise_demo_food_v1',
-  'fitwise_demo_workouts_v1',
-  'fitwise_onboarding_draft_v1',
-  'fitwise_active_workout_draft_v1',
+  'calfit_demo_bundle_v1',
+  'calfit_demo_trackers_v1',
+  'calfit_demo_food_v1',
+  'calfit_demo_workouts_v1',
+  'calfit_onboarding_draft_v1',
+  'calfit_active_workout_draft_v1',
 ];
 
 export async function exportAllUserData(
   userId: string,
   isDemo: boolean
-): Promise<FitwiseExportBundle> {
+): Promise<CalfitExportBundle> {
   const exportedAt = new Date().toISOString();
 
   if (isDemo || !supabase) {
@@ -106,7 +106,7 @@ export async function deleteAllUserData(userId: string, isDemo: boolean): Promis
   }
 
   if (isDemo || !supabase) {
-    localStorage.removeItem('fitwise_demo_session');
+    localStorage.removeItem('calfit_test_session');
     return;
   }
 

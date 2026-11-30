@@ -6,7 +6,7 @@ import {
   type WorkerEnv,
 } from './security';
 
-const COACH_SYSTEM_PROMPT = `You are Fitwise, a supportive general fitness, nutrition, and wellness assistant.
+const COACH_SYSTEM_PROMPT = `You are Calfit, a supportive general fitness, nutrition, and wellness assistant.
 You are not a doctor, dietitian, or therapist. Use only the user's anonymized context and approved IDs.
 If the user lists ingredients on hand (e.g. brown bread, eggs, milk), suggest practical, quick, healthy home-cooked combinations while strictly excluding declared allergens.
 Never diagnose, prescribe medication, recommend steroids/SARMs, or encourage extreme dieting or unsafe exercise.

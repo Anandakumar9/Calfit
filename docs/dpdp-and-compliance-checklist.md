@@ -3,11 +3,11 @@
 **Last updated:** 2026-11-30  
 **Target Frameworks:** India Digital Personal Data Protection (DPDP) Act 2023, GDPR-aligned Data Principal Rights, Google OAuth API Services User Data Policy, OWASP ASVS.
 
-> **Disclaimer:** This document summarises engineering controls implemented in Fitwise. It is **not** formal legal advice; have a qualified privacy lawyer review the Privacy Policy, Terms, and Grievance Officer details before public launch.
+> **Disclaimer:** This document summarises engineering controls implemented in Calfit. It is **not** formal legal advice; have a qualified privacy lawyer review the Privacy Policy, Terms, and Grievance Officer details before public launch.
 
 ## 1. DPDP Act 2023 Engineering Controls Implemented
 - **Itemized Notice & Explicit Consent (Section 5 & 6):** Sign-up and onboarding show a clear plain-English notice explaining what personal/wellness data is collected, why, and store `consent_version` + `consent_given_at` in `public.profiles`.
-- **Purpose Limitation & Data Minimisation (Section 4 & 6):** Fitwise collects only fields needed to estimate targets and personalise meals/workouts. Sensitive check-in notes and reproductive-health flags are optional and can be skipped.
+- **Purpose Limitation & Data Minimisation (Section 4 & 6):** Calfit collects only fields needed to estimate targets and personalise meals/workouts. Sensitive check-in notes and reproductive-health flags are optional and can be skipped.
 - **Right to Access & Data Portability (Section 11):** Profile → **Export my data (JSON)** exports all user-owned records across all 17 tables.
 - **Right to Correction & Updating (Section 12):** Users can edit their Display Name, Profile, Allergens, and Targets anytime.
 - **Right to Erasure / Withdrawal of Consent (Section 12):** Profile → **Delete my account & all data** removes all personal rows across Supabase tables, clears local storage, signs out, and invokes `/api/account/delete` (when `SUPABASE_SERVICE_ROLE_KEY` is configured on Cloudflare).

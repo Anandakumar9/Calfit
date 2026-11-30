@@ -65,7 +65,7 @@ export interface TrackerBundle {
   bodyMetrics: BodyMetricEntry[];
 }
 
-const DEMO_TRACKERS_KEY = 'fitwise_demo_trackers_v1';
+const DEMO_TRACKERS_KEY = 'calfit_demo_trackers_v1';
 
 const DEFAULT_STARTER_HABITS = [
   'Protein with meals',

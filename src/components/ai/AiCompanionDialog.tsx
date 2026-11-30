@@ -434,7 +434,7 @@ export function AiCompanionDialog({
   }
 
   return (
-    <NativeDialog open={open} onClose={onClose} title="Fitwise AI Assistant">
+    <NativeDialog open={open} onClose={onClose} title="Calfit AI Assistant">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="primary">Nutrition · Workouts · Vitamins · App Help</Badge>
@@ -598,7 +598,7 @@ export function AiCompanionDialog({
 
           <input
             type="text"
-            aria-label="Ask Fitwise AI assistant"
+            aria-label="Ask Calfit AI assistant"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Ask anything or type ingredients…"

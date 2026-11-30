@@ -1,5 +1,5 @@
 export const BRAND = {
-  name: 'Fitwise',
+  name: 'Calfit',
   tagline: 'Calm, practical fitness, nutrition & daily rhythm.',
   supportNote: 'General wellness companion — not a medical device or clinical service.',
 } as const;

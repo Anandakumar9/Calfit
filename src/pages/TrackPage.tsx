@@ -561,7 +561,7 @@ export function TrackPage() {
 
                   {sleepRedFlag && (
                     <div className="rounded-xl bg-[var(--amber-soft)] p-3.5 text-xs text-[var(--amber)]">
-                      You mentioned breathing/gasping or severe daytime sleepiness. Fitwise cannot evaluate sleep disorders—please consider discussing these symptoms with a qualified doctor.
+                      You mentioned breathing/gasping or severe daytime sleepiness. Calfit cannot evaluate sleep disorders—please consider discussing these symptoms with a qualified doctor.
                     </div>
                   )}
 

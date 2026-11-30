@@ -1,7 +1,7 @@
-// Fitwise Safe Offline App-Shell Service Worker
+// Calfit Safe Offline App-Shell Service Worker
 // Never caches private user API or Supabase responses in shared cache.
 
-const CACHE_NAME = 'fitwise-shell-v1';
+const CACHE_NAME = 'calfit-shell-v1';
 const SHELL_ASSETS = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

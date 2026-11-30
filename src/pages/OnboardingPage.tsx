@@ -365,7 +365,7 @@ export function OnboardingPage() {
                     <Field
                       id="ageYears"
                       label="Age (years)"
-                      hint="Fitwise adult plans are designed for ages 18+."
+                      hint="Calfit adult plans are designed for ages 18+."
                       required
                     >
                       <input
@@ -417,7 +417,7 @@ export function OnboardingPage() {
                       <div>
                         <p className="font-semibold">Youth safety notice</p>
                         <p className="mt-1">
-                          Fitwise does not generate calorie-deficit or adult body-composition plans for anyone under 18. You can still review general healthy habits with a parent or doctor.
+                          Calfit does not generate calorie-deficit or adult body-composition plans for anyone under 18. You can still review general healthy habits with a parent or doctor.
                         </p>
                       </div>
                     </div>
@@ -865,7 +865,7 @@ export function OnboardingPage() {
               {step === 5 && (
                 <div className="space-y-5">
                   <p className="text-sm text-[var(--muted)]">
-                    Sleep and stress are optional context so Fitwise avoids pushing intense plans when you are stretched thin. Never used for advertising.
+                    Sleep and stress are optional context so Calfit avoids pushing intense plans when you are stretched thin. Never used for advertising.
                   </p>
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -908,7 +908,7 @@ export function OnboardingPage() {
               {step === 6 && (
                 <div className="space-y-4">
                   <p className="text-sm text-[var(--muted)]">
-                    Please let us know if any of these apply so Fitwise keeps your targets conservative and safe. We do not ask for or store diagnoses.
+                    Please let us know if any of these apply so Calfit keeps your targets conservative and safe. We do not ask for or store diagnoses.
                   </p>
 
                   {[

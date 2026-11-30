@@ -182,7 +182,7 @@ export function calculatePersonalisedTargets(input: CalculationInput): Calculati
 
   if (bmr.bmrKcal === null) {
     assumptions.push(
-      `Energy-estimation sex was skipped, so Fitwise uses a broad Mifflin–St Jeor range (${tdeeLow}–${tdeeHigh} kcal/day) without guessing male or female.`
+      `Energy-estimation sex was skipped, so Calfit uses a broad Mifflin–St Jeor range (${tdeeLow}–${tdeeHigh} kcal/day) without guessing male or female.`
     );
   } else {
     assumptions.push(
@@ -193,7 +193,7 @@ export function calculatePersonalisedTargets(input: CalculationInput): Calculati
   const safetyNotices: string[] = [];
   if (isMinor) {
     safetyNotices.push(
-      'Fitwise MVP is designed for adults 18+. Adult calorie deficits and structured physique plans are disabled; please consult a parent/guardian and healthcare professional.'
+      'Calfit is designed for adults 18+. Adult calorie deficits and structured physique plans are disabled; please consult a parent/guardian and healthcare professional.'
     );
   }
   if (safetyFlags.pregnantOrBreastfeeding) {
@@ -213,7 +213,7 @@ export function calculatePersonalisedTargets(input: CalculationInput): Calculati
   }
   if (isUnderweight && input.primaryGoal === 'lose_fat') {
     safetyNotices.push(
-      'Your current BMI screening is below 18.5, so a calorie deficit is disabled. Fitwise recommends maintenance or gentle nourishment with clinician support.'
+      'Your current BMI screening is below 18.5, so a calorie deficit is disabled. Calfit recommends maintenance or gentle nourishment with clinician support.'
     );
   }
 

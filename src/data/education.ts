@@ -25,12 +25,12 @@ export const EDUCATIONAL_TOPICS: EducationalTopic[] = [
       'Fibre from lentils, vegetables, fruits, oats, and whole grains supports digestion and satiety.',
     ],
     safetyBoundary:
-      'Extreme calorie deficits are blocked in Fitwise. Anyone with kidney disease, pregnancy, or an eating-disorder history should consult a registered dietitian or clinician.',
+      'Extreme calorie deficits are blocked in Calfit. Anyone with kidney disease, pregnancy, or an eating-disorder history should consult a registered dietitian or clinician.',
     sourceTitle: 'WHO Healthy Diet & ISSN Nutrient Timing / Protein Guidance',
     publisher: 'WHO / International Society of Sports Nutrition',
     sourceUrl: 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet',
     reviewedAt: '2026-11-30',
-    reviewer: 'Fitwise Editorial Seed (Pending Qualified Dietitian Review)',
+    reviewer: 'Calfit Editorial Seed (Pending Qualified Dietitian Review)',
   },
   {
     id: 'edu_resistance_progression',
@@ -49,7 +49,7 @@ export const EDUCATIONAL_TOPICS: EducationalTopic[] = [
     publisher: 'ACSM / World Health Organization',
     sourceUrl: 'https://www.who.int/',
     reviewedAt: '2026-11-30',
-    reviewer: 'Fitwise Editorial Seed (Pending Qualified Exercise Professional Review)',
+    reviewer: 'Calfit Editorial Seed (Pending Qualified Exercise Professional Review)',
   },
   {
     id: 'edu_sleep_hydration',
@@ -62,12 +62,12 @@ export const EDUCATIONAL_TOPICS: EducationalTopic[] = [
       'One short night of sleep does not ruin a training week; adjusting effort slightly keeps momentum calm.',
     ],
     safetyBoundary:
-      'Fitwise does not diagnose insomnia or sleep apnoea. Loud snoring with gasping or persistent severe daytime sleepiness warrants medical evaluation.',
+      'Calfit does not diagnose insomnia or sleep apnoea. Loud snoring with gasping or persistent severe daytime sleepiness warrants medical evaluation.',
     sourceTitle: 'WHO & Public Health Sleep/Hydration Guidance',
     publisher: 'World Health Organization / Public Health Reference',
     sourceUrl: 'https://www.who.int/',
     reviewedAt: '2026-11-30',
-    reviewer: 'Fitwise Editorial Seed (Pending Clinical Review)',
+    reviewer: 'Calfit Editorial Seed (Pending Clinical Review)',
   },
   {
     id: 'edu_androgens_hormones',
@@ -81,11 +81,11 @@ export const EDUCATIONAL_TOPICS: EducationalTopic[] = [
       'Blood hormone levels cannot be estimated from height, weight, workouts, or chat questionnaires.',
     ],
     safetyBoundary:
-      'Fitwise never estimates testosterone, never sells hormone boosters, and never recommends anabolic steroids or SARMs. Suspected hormonal symptoms require qualified clinician testing and care.',
+      'Calfit never estimates testosterone, never sells hormone boosters, and never recommends anabolic steroids or SARMs. Suspected hormonal symptoms require qualified clinician testing and care.',
     sourceTitle: 'Endocrine & Sports Physiology Educational Reference',
     publisher: 'NIH Office of Dietary Supplements / Clinical Reference Policy',
     sourceUrl: 'https://ods.od.nih.gov/',
     reviewedAt: '2026-11-30',
-    reviewer: 'Fitwise Editorial Seed (Pending Endocrinologist / Clinician Review)',
+    reviewer: 'Calfit Editorial Seed (Pending Endocrinologist / Clinician Review)',
   },
 ];

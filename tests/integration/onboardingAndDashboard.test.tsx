@@ -2,20 +2,20 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { App } from '../../src/App';
 
-describe('End-to-end Milestone 1 onboarding & dashboard persistence (Local Demo Mode)', () => {
+describe('End-to-end Milestone 1 onboarding & dashboard persistence', () => {
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, '', '/');
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
   });
 
-  it('allows entering demo mode, completing onboarding, confirming targets, and persisting dashboard on reload', async () => {
+  it('completes onboarding, confirms targets, and persists dashboard on reload', async () => {
     const { unmount } = render(<App />);
 
-    // 1. Landing page -> Local Demo
-    const demoBtn = await screen.findByRole('button', { name: /try interactive local demo/i });
-    fireEvent.click(demoBtn);
-
-    // 2. Redirects to Onboarding Step 1
+    // 1. Redirects un-onboarded user to Onboarding Step 1
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/preferred name/i), { target: { value: 'Asha' } });

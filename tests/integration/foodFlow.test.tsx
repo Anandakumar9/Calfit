@@ -5,13 +5,16 @@ import { App } from '../../src/App';
 describe('Milestone 3 food logging & dashboard calorie/fiber aggregation', () => {
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, '', '/');
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
   });
 
   it('parses "2 bread 1 spoon peanut butter", logs it, and updates Dashboard calories & fiber', async () => {
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
     for (let s = 1; s <= 6; s++) {
       fireEvent.click(screen.getByRole('button', { name: /^next$/i }));

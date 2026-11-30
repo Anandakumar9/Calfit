@@ -28,8 +28,8 @@ export interface WorkoutPlanRecord {
   userApprovedAt: string | null;
 }
 
-const DEMO_WORKOUT_KEY = 'fitwise_demo_workouts_v1';
-const ACTIVE_SESSION_DRAFT_KEY = 'fitwise_active_workout_draft_v1';
+const DEMO_WORKOUT_KEY = 'calfit_demo_workouts_v1';
+const ACTIVE_SESSION_DRAFT_KEY = 'calfit_active_workout_draft_v1';
 
 interface DemoWorkoutStore {
   workoutPlan: WorkoutPlanRecord | null;

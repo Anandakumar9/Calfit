@@ -5,14 +5,16 @@ import { App } from '../../src/App';
 describe('Milestone 2 trackers persistence (Water, Fiber, Sleep, Habits)', () => {
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, '', '/');
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
   });
 
   it('persists quick-logged water and fiber on Dashboard and across TrackPage', async () => {
     const { unmount } = render(<App />);
 
-    // Enter demo mode & seed completed profile via quick walkthrough
-    fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
 
     for (let s = 1; s <= 6; s++) {

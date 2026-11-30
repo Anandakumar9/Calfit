@@ -1,8 +1,8 @@
-# Fitwise
+# Calfit
 
-Calm, evidence-informed fitness, nutrition, hydration, sleep, and wellness companion built with React, TypeScript, Tailwind CSS, Supabase (PostgreSQL + Auth + Row Level Security), and Cloudflare Pages + Workers AI.
+Calm, evidence-informed fitness, nutrition, hydration, sleep, and wellness companion built with React, TypeScript, Tailwind CSS, Supabase (PostgreSQL + Auth + Row Level Security), and Cloudflare Workers + Workers AI (`https://calfit.anandakumargutti.workers.dev`).
 
-> **Important:** Fitwise is a general wellness companion for adults 18+—not a medical device or clinical service.
+> **Important:** Calfit is a general wellness companion for adults 18+—not a medical device or clinical service.
 
 ## Prerequisites
 - Node.js `22+` and npm
@@ -34,15 +34,15 @@ All SQL schema and RLS migrations are in `supabase/migrations/` (and applied to 
 - `005_milestone5_6_governance.sql` — `content_sources` (admin writes gated by `app_metadata.role = 'admin'`)
 - `006_milestone7_dpdp_pwa.sql` — `consent_version`, `consent_given_at` on `profiles`
 
-## Enabling Free OAuth Sign-In (Google, Slack, GitHub)
-1. In **Supabase Dashboard → Authentication → Providers**, enable **Google**, **Slack (OIDC)**, and **GitHub** with their free OAuth Client ID & Secret.
+## Enabling Free OAuth Sign-In (Google, Slack, GitHub, Apple)
+1. In **Supabase Dashboard → Authentication → Providers**, enable **Google**, **Slack (OIDC)**, **GitHub** (₹0), and **Apple** (requires an Apple Developer account) with their OAuth Client ID & Secret.
 2. Add redirect URLs in **Supabase → Authentication → URL Configuration**:
+   - `https://calfit.anandakumargutti.workers.dev/**` (production)
    - `http://localhost:5173/**` (local dev)
-   - `https://<your-pages-subdomain>.pages.dev/**` (production)
-3. See [docs/dpdp-and-compliance-checklist.md](docs/dpdp-and-compliance-checklist.md) for DPDP Act 2023 and Google OAuth consent screen steps.
+3. See [docs/dpdp-and-compliance-checklist.md](docs/dpdp-and-compliance-checklist.md) for DPDP Act 2023 and OAuth consent screen steps.
 
 ## Installing on Android / iOS (Free Chrome PWA)
-- Once deployed over HTTPS on Cloudflare Pages, users on Android Chrome can tap **Install app** (or Profile → **Install Fitwise app**), and iOS Safari users can tap **Share → Add to Home Screen**—with zero App Store or Play Store fees.
+- Once deployed over HTTPS on Cloudflare Workers, users on Android Chrome can tap **Install app** (or Profile → **Install Calfit app**), and iOS Safari users can tap **Share → Add to Home Screen**—with zero App Store or Play Store fees.
 
 ## Deploying to Cloudflare Workers & Static Assets (₹0 Free Tier — Default)
 1. Push your repository to GitHub (`Anandakumar9/Calfit`).

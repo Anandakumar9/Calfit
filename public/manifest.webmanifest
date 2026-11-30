@@ -1,6 +1,6 @@
 {
-  "name": "Fitwise — Fitness, Nutrition & Wellness",
-  "short_name": "Fitwise",
+  "name": "Calfit — Fitness, Nutrition & Wellness",
+  "short_name": "Calfit",
   "description": "Calm, evidence-informed fitness, nutrition, hydration, sleep, and wellness companion.",
   "start_url": "/dashboard",
   "scope": "/",

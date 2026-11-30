@@ -72,8 +72,8 @@ export interface UserAccountBundle {
   latestWeightKg: number | null;
 }
 
-const DEMO_STORAGE_KEY = 'fitwise_demo_bundle_v1';
-const DRAFT_STORAGE_KEY = 'fitwise_onboarding_draft_v1';
+const DEMO_STORAGE_KEY = 'calfit_demo_bundle_v1';
+const DRAFT_STORAGE_KEY = 'calfit_onboarding_draft_v1';
 
 export function saveOnboardingDraft(userId: string, step: number, values: Partial<OnboardingFormValues>) {
   try {

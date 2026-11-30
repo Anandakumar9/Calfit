@@ -28,7 +28,7 @@ import { NativeDialog } from '../components/ui/Dialog';
 import { Field, inputBaseClass } from '../components/ui/Field';
 
 export function ProfilePage() {
-  const { user, isDemo, signOut } = useAuth();
+  const { user, isDemo, isPasswordRecovery, clearPasswordRecovery, signOut } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { canPromptInstall, isInstalled, isIosSafari, triggerInstall } = useInstallPrompt();
@@ -103,6 +103,7 @@ export function ProfilePage() {
       setErrorMsg(error.message);
     } else {
       setNewPassword('');
+      clearPasswordRecovery();
       setStatusMsg('Password updated successfully.');
     }
   }
@@ -138,10 +139,10 @@ export function ProfilePage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `fitwise-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `calfit-data-export-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      setStatusMsg('Exported your personal Fitwise data as JSON.');
+      setStatusMsg('Exported your personal Calfit data as JSON.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to export data.');
     } finally {
@@ -174,10 +175,40 @@ export function ProfilePage() {
           <h1 className="text-2xl font-bold">Profile & Preferences</h1>
           <p className="text-sm text-[var(--muted)]">{user?.email ?? 'Signed-in user'}</p>
         </div>
-        <Badge tone={isDemo ? 'amber' : 'primary'}>
-          {isDemo ? 'Local Demo Storage' : 'Synced to Supabase'}
-        </Badge>
+        <Badge tone="primary">Synced to Cloud</Badge>
       </div>
+
+      {isPasswordRecovery && !isDemo && (
+        <Card className="space-y-3 border-[var(--primary)] bg-[var(--primary-soft)]/50">
+          <div className="flex items-center gap-2 text-[var(--primary)]">
+            <KeyRound className="h-5 w-5" aria-hidden="true" />
+            <h2 className="font-semibold text-base">Finish Resetting Your Password</h2>
+          </div>
+          <p className="text-xs text-[var(--muted)]">
+            You opened a password recovery link. Enter a new password (minimum 8 characters) below to complete the reset.
+          </p>
+          <form onSubmit={handleChangePassword} className="flex flex-col sm:flex-row gap-2 sm:items-end">
+            <div className="flex-1">
+              <Field id="recovery-new-password" label="New password" required>
+                <input
+                  id="recovery-new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className={inputBaseClass}
+                  placeholder="Minimum 8 characters"
+                />
+              </Field>
+            </div>
+            <Button type="submit" loading={savingAccount}>
+              Save new password
+            </Button>
+          </form>
+        </Card>
+      )}
 
       {statusMsg && (
         <div role="status" className="rounded-xl bg-[var(--primary-soft)] px-4 py-3 text-sm font-medium text-[var(--primary)]">
@@ -226,7 +257,7 @@ export function ProfilePage() {
               <Field
                 id="profile-new-password"
                 label="Set or change password"
-                hint="Useful if you signed in via Google, Slack, or GitHub and also want email password login."
+                hint="Useful if you signed in via Google, Apple, Slack, or GitHub and also want email password login."
               >
                 <input
                   id="profile-new-password"
@@ -269,11 +300,11 @@ export function ProfilePage() {
       <Card className="space-y-3">
         <div className="flex items-center gap-2">
           <Smartphone className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-          <h2 className="font-semibold text-base">Install Fitwise on Your Phone (Free PWA)</h2>
+          <h2 className="font-semibold text-base">Install Calfit on Your Phone (Free PWA)</h2>
         </div>
         {isInstalled ? (
           <p className="text-sm text-[var(--primary)] font-medium">
-            Fitwise is installed on this device.
+            Calfit is installed on this device.
           </p>
         ) : canPromptInstall ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -281,7 +312,7 @@ export function ProfilePage() {
               Install directly from Chrome with zero app-store downloads.
             </p>
             <Button size="sm" onClick={() => void triggerInstall()}>
-              Install Fitwise app
+              Install Calfit app
             </Button>
           </div>
         ) : isIosSafari ? (

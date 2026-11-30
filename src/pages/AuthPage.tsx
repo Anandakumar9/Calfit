@@ -8,11 +8,12 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Field, inputBaseClass } from '../components/ui/Field';
+import { AppleLogo, GitHubLogo, GoogleLogo, SlackLogo } from '../components/ui/OAuthIcons';
 
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
-  const { user, signInWithDemo } = useAuth();
+  const { user } = useAuth();
 
   const [fullName, setFullName] = React.useState('');
   const [email, setEmail] = React.useState('');
@@ -37,11 +38,11 @@ export function AuthPage() {
     setSearchParams({ mode: nextMode });
   }
 
-  async function handleOAuth(provider: 'google' | 'github' | 'slack_oidc') {
+  async function handleOAuth(provider: 'google' | 'apple' | 'github' | 'slack_oidc') {
     setFormError(null);
     setInfoMsg(null);
     if (!supabase) {
-      setFormError('Cloud authentication is not configured. Use Local Demo mode below.');
+      setFormError('Authentication service is unavailable right now. Please try again later.');
       return;
     }
     setSubmitting(true);
@@ -54,7 +55,7 @@ export function AuthPage() {
     setSubmitting(false);
     if (error) {
       setFormError(
-        `${error.message} (Ensure this provider is enabled in Supabase Authentication → Providers.)`
+        `${error.message} (Check Supabase Authentication → Providers to make sure this provider is enabled.)`
       );
     }
   }
@@ -62,23 +63,26 @@ export function AuthPage() {
   async function handleForgotPassword() {
     setFormError(null);
     setInfoMsg(null);
+    setFieldErrors({});
     if (!email.trim() || !email.includes('@')) {
       setFieldErrors({ email: 'Enter your account email first, then click Forgot password.' });
       return;
     }
     if (!supabase) {
-      setFormError('Cloud authentication is not configured.');
+      setFormError('Authentication service is unavailable right now.');
       return;
     }
     setSubmitting(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/profile`,
+      redirectTo: `${window.location.origin}/profile?recovery=1`,
     });
     setSubmitting(false);
     if (error) {
       setFormError(error.message);
     } else {
-      setInfoMsg(`Password reset link sent to ${email.trim()}. Check your inbox.`);
+      setInfoMsg(
+        `Password reset link sent to ${email.trim()}. Open the link in your email to set a new password.`
+      );
     }
   }
 
@@ -106,7 +110,7 @@ export function AuthPage() {
       }
 
       if (!supabase) {
-        setFormError('Cloud authentication is not configured. Use Local Demo mode below.');
+        setFormError('Authentication service is unavailable right now.');
         return;
       }
 
@@ -143,7 +147,7 @@ export function AuthPage() {
     }
 
     if (!supabase) {
-      setFormError('Cloud authentication is not configured. Use Local Demo mode below.');
+      setFormError('Authentication service is unavailable right now.');
       return;
     }
 
@@ -217,45 +221,52 @@ export function AuthPage() {
                 <Button size="sm" variant="secondary" onClick={() => switchMode('signin')}>
                   Back to Sign in
                 </Button>
-                <Button size="sm" variant="ghost" onClick={signInWithDemo}>
-                  Explore Local Demo meanwhile
-                </Button>
               </div>
             </div>
           ) : (
             <>
-              {/* Free Global & India-Friendly OAuth Providers */}
+              {/* Branded OAuth Sign-In / Sign-Up Providers */}
               <div className="space-y-2.5">
                 <p className="text-xs text-[var(--muted)] text-center">
-                  Quick sign-in for working professionals (you can set a password or update your name later)
+                  Quick {mode === 'signup' ? 'sign-up' : 'sign-in'} (you can update your name or password later in Profile)
                 </p>
-                <div className="grid grid-cols-1 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Button
                     variant="secondary"
                     disabled={submitting}
                     onClick={() => handleOAuth('google')}
                     className="w-full"
                   >
-                    Continue with Google
+                    <GoogleLogo />
+                    <span>Continue with Google</span>
                   </Button>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={submitting}
-                      onClick={() => handleOAuth('slack_oidc')}
-                    >
-                      Slack
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={submitting}
-                      onClick={() => handleOAuth('github')}
-                    >
-                      GitHub
-                    </Button>
-                  </div>
+                  <Button
+                    variant="secondary"
+                    disabled={submitting}
+                    onClick={() => handleOAuth('apple')}
+                    className="w-full"
+                  >
+                    <AppleLogo />
+                    <span>Continue with Apple</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={submitting}
+                    onClick={() => handleOAuth('slack_oidc')}
+                    className="w-full"
+                  >
+                    <SlackLogo />
+                    <span>Continue with Slack</span>
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={submitting}
+                    onClick={() => handleOAuth('github')}
+                    className="w-full"
+                  >
+                    <GitHubLogo />
+                    <span>Continue with GitHub</span>
+                  </Button>
                 </div>
               </div>
 
@@ -267,7 +278,7 @@ export function AuthPage() {
 
               <form onSubmit={handleSubmit} noValidate className="space-y-4">
                 <h1 className="text-lg font-bold">
-                  {mode === 'signup' ? 'Create your Fitwise account' : 'Sign in with email'}
+                  {mode === 'signup' ? 'Create your Calfit account' : 'Sign in with email'}
                 </h1>
 
                 {formError && (
@@ -391,7 +402,7 @@ export function AuthPage() {
                       className="mt-0.5 h-4 w-4 rounded"
                     />
                     <span>
-                      I confirm I am 18+ (or using under guardian guidance) and consent to Fitwise processing my fitness & nutrition logs strictly for personal guidance under the{' '}
+                      I confirm I am 18+ (or using under guardian guidance) and consent to Calfit processing my fitness & nutrition logs strictly for personal guidance under the{' '}
                       <Link to="/legal" className="underline text-[var(--primary)]">
                         Privacy & DPDP Consent Notice
                       </Link>
@@ -406,16 +417,6 @@ export function AuthPage() {
               </form>
             </>
           )}
-
-          <div className="relative flex items-center py-0.5">
-            <div className="grow border-t border-[var(--border)]" />
-            <span className="mx-3 text-xs text-[var(--muted)]">or</span>
-            <div className="grow border-t border-[var(--border)]" />
-          </div>
-
-          <Button variant="secondary" size="md" onClick={signInWithDemo} className="w-full">
-            Continue in Local Demo Mode (no sign-up)
-          </Button>
         </Card>
       </div>
     </div>

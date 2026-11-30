@@ -43,7 +43,7 @@ export function LegalPage() {
           </h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>
-              <strong>What personal data we collect:</strong> Account email/OAuth identity (Google, GitHub, or Slack), optional display name, age band/years, height, weight, dietary preferences, food allergies, equipment, and optional daily logs (meals, water, sleep, steps, workouts, and optional check-ins).
+              <strong>What personal data we collect:</strong> Account email/OAuth identity (Google, Apple, GitHub, or Slack), optional display name, age band/years, height, weight, dietary preferences, food allergies, equipment, and optional daily logs (meals, water, sleep, steps, workouts, and optional check-ins).
             </li>
             <li>
               <strong>Purpose of processing:</strong> Strictly to calculate personalised wellness estimates, filter out declared allergens, generate tailored meal and workout plans, and save your tracking history across devices.
@@ -52,7 +52,7 @@ export function LegalPage() {
               <strong>No selling or ad profiling:</strong> We never sell personal wellness data, show third-party targeted ads, or use stress/mood notes for profiling.
             </li>
             <li>
-              <strong>Google & OAuth User Data Policy:</strong> When signing in via Google, GitHub, or Slack, Fitwise requests only basic identity scopes (`email`, `profile`) to authenticate your account. OAuth data is never shared with advertisers or external brokers.
+              <strong>Google & OAuth User Data Policy:</strong> When signing in via Google, Apple, GitHub, or Slack, Calfit requests only basic identity scopes (`email`, `profile`) to authenticate your account. OAuth data is never shared with advertisers or external brokers.
             </li>
             <li>
               <strong>AI minimisation:</strong> Optional AI guidance requests strip your name, email, and private journal notes before sending anonymized targets and catalogue IDs to server-side open-source AI.
@@ -72,14 +72,14 @@ export function LegalPage() {
 
           <h2 className="text-[var(--text)] font-semibold pt-2">4. Minimal Device Permissions (Privacy First)</h2>
           <ul className="list-disc pl-5 space-y-1">
-            <li>Fitwise <strong>never</strong> accesses Phone Calls, SMS/Messages, Contacts, Location/GPS, or Payments.</li>
+            <li>Calfit <strong>never</strong> accesses Phone Calls, SMS/Messages, Contacts, Location/GPS, or Payments.</li>
             <li><strong>Camera & Microphone:</strong> Requested only at the moment you tap the Food Camera or Voice Assistant button. Food photos are analyzed in memory and never stored on our servers.</li>
             <li><strong>Future Wearable Sync (Bluetooth / Wi-Fi):</strong> Reserved strictly for optional future hardware devices (ring, strap, headband) with explicit user consent.</li>
           </ul>
 
           <h2 className="text-[var(--text)] font-semibold pt-2">5. Allergy Safety Notice</h2>
           <p>
-            While Fitwise treats declared allergens as hard exclusions in generated meal plans and swaps, packaged foods and recipes vary. Always check ingredient labels for cross-contamination warnings.
+            While Calfit treats declared allergens as hard exclusions in generated meal plans and swaps, packaged foods and recipes vary. Always check ingredient labels for cross-contamination warnings.
           </p>
         </Card>
       </div>

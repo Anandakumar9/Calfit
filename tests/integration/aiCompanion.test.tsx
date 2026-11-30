@@ -5,13 +5,16 @@ import { App } from '../../src/App';
 describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas', () => {
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, '', '/');
+    localStorage.setItem(
+      'calfit_test_session',
+      JSON.stringify({ id: 'demo-local-user', email: 'test@calfit.local' })
+    );
+    window.history.pushState({}, '', '/dashboard');
   });
 
   it('greets user, syncs Voice ON/OFF toggle with Profile Settings, answers vitamins, and suggests meal ideas', async () => {
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /try interactive local demo/i }));
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/preferred name/i), { target: { value: 'Anand' } });
     for (let s = 1; s <= 6; s++) {
@@ -21,7 +24,7 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     expect(await screen.findByRole('heading', { name: /hello, anand/i })).toBeInTheDocument();
 
     // Open center AI Avatar
-    const aiButtons = screen.getAllByRole('button', { name: /open fitwise ai avatar/i });
+    const aiButtons = screen.getAllByRole('button', { name: /open calfit ai avatar/i });
     fireEvent.click(aiButtons[0]);
 
     expect(
@@ -41,7 +44,7 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     expect(await screen.findByText(/vitamin b12/i)).toBeInTheDocument();
 
     // Submit breakfast ingredient prompt
-    const input = screen.getByLabelText(/ask fitwise ai assistant/i);
+    const input = screen.getByLabelText(/ask calfit ai assistant/i);
     fireEvent.change(input, {
       target: {
         value: 'I want to make breakfast. I had these items: brown bread, two eggs, and some milk',

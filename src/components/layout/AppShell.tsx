@@ -11,12 +11,9 @@ import {
   User,
 } from 'lucide-react';
 import { BRAND } from '../../config/brand';
-import { Badge } from '../ui/Card';
-import { useAuth } from '../../context/AuthContext';
 import { AiCompanionDialog } from '../ai/AiCompanionDialog';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { isDemo } = useAuth();
   const [aiOpen, setAiOpen] = React.useState(false);
   const [aiMode, setAiMode] = React.useState<'chat' | 'camera'>('chat');
 
@@ -80,13 +77,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>AI Voice & Camera</span>
         </button>
-
-        {isDemo && (
-          <div className="mt-4 rounded-xl bg-[var(--amber-soft)] p-3 text-xs text-[var(--amber)]">
-            <p className="font-semibold">Local Sandbox Mode</p>
-            <p className="mt-0.5 opacity-90">Data is saved only in this browser. Sign up anytime to sync to Supabase.</p>
-          </div>
-        )}
       </aside>
 
       {/* Mobile Top Header */}
@@ -106,7 +96,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
           </button>
-          {isDemo && <Badge tone="amber">Local Demo</Badge>}
         </div>
       </header>
 
@@ -122,13 +111,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => openCompanion('chat')}
-          aria-label="Open Fitwise AI Avatar"
+          aria-label="Open Calfit AI Avatar"
           className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--primary-soft)] cursor-pointer"
         >
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span>Ask Fitwise</span>
+          <span>Ask Calfit</span>
         </button>
         <button
           type="button"
@@ -178,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => openCompanion('chat')}
-              aria-label="Open Fitwise AI Avatar"
+              aria-label="Open Calfit AI Avatar"
               className="-mt-4 inline-flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)] shadow-lg ring-4 ring-[var(--surface)] cursor-pointer"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
