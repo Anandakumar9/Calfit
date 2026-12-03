@@ -4,6 +4,7 @@ import { useLanguage, type SupportedLanguage } from '../../context/LanguageConte
 import type { OnboardingFormValues } from '../../schemas/onboarding';
 import { ftInToCm } from '../../engine/calculations';
 import { sanitizePlainText } from '../../utils/sanitize';
+import { startWhisperCapture, type WhisperSession } from '../../utils/whisperRecorder';
 import { GinniOceanOrb, type OceanOrbState } from '../ai/GinniOceanOrb';
 import { Button } from '../ui/Button';
 import { Card, Badge } from '../ui/Card';
@@ -269,6 +270,7 @@ export function GinniOnboardingAssistant({
   const recRef = React.useRef<SpeechRecognitionInstance | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = React.useRef<string | null>(null);
+  const whisperRef = React.useRef<WhisperSession | null>(null);
 
   const stepPrompt = STEP_PROMPTS[language]?.[step] ?? STEP_PROMPTS.en[step] ?? STEP_PROMPTS.en[1];
 
@@ -353,6 +355,8 @@ export function GinniOnboardingAssistant({
     setFeedback(null);
     return () => {
       stopAudio();
+      whisperRef.current?.cancel();
+      whisperRef.current = null;
       recRef.current?.stop();
     };
   }, [step, stopAudio]);
@@ -372,12 +376,32 @@ export function GinniOnboardingAssistant({
     setQuickText('');
   }
 
-  function toggleMic() {
+  async function toggleMic() {
     if (orbState === 'listening') {
+      if (whisperRef.current) {
+        whisperRef.current.stop();
+        return;
+      }
       recRef.current?.stop();
       setOrbState('idle');
       return;
     }
+
+    stopAudio();
+    const whisper = startWhisperCapture(language);
+    if (whisper) {
+      whisperRef.current = whisper;
+      setOrbState('listening');
+      const result = await whisper.promise;
+      whisperRef.current = null;
+      setOrbState('idle');
+      if ('cancelled' in result) return;
+      if ('text' in result && result.text) {
+        handleDictationSubmit(result.text);
+        return;
+      }
+    }
+
     const Win = window as unknown as {
       SpeechRecognition?: new () => SpeechRecognitionInstance;
       webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
@@ -388,7 +412,6 @@ export function GinniOnboardingAssistant({
       return;
     }
 
-    stopAudio();
     const rec = new Rec();
     rec.lang = languageOption.speechLocale;
     rec.interimResults = false;

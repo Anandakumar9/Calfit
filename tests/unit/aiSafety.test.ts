@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDeterministicCoachResponse,
   buildPrivacyMinimizedCoachContext,
+  extractDeterministicCoachActions,
   validateAndSanitizeAiResponse,
 } from '../../src/engine/aiCoach';
+import { buildMealIdeaFromPrompt } from '../../src/engine/mealIdeas';
 import { buildGinniPromptDirectives } from '../../src/engine/ginniPromptAgent';
 
 describe('AI Coach safety validation & deterministic fallback', () => {
@@ -111,5 +113,21 @@ describe('AI Coach safety validation & deterministic fallback', () => {
     );
     expect(lifterDirectives.trainingCalibrationDirectives.join(' ')).toContain('25 kg');
     expect(lifterDirectives.trainingCalibrationDirectives.join(' ')).toContain('NEVER suggest light resistance-band');
+  });
+
+  it('never hijacks fat-loss planning questions as a recipe card and extracts structured app actions', () => {
+    const prompt =
+      'my mother is 42 years and she want to lose weight she is around 65 kg come around 55 to 60 plan a meal and workout plan';
+    expect(buildMealIdeaFromPrompt(prompt, [])).toBeNull();
+
+    const actions = extractDeterministicCoachActions(prompt);
+    const updateAct = actions.find((a) => a.type === 'update_profile_goal');
+    expect(updateAct).toBeDefined();
+    expect(updateAct?.ageYears).toBe(42);
+    expect(updateAct?.currentWeightKg).toBe(65);
+    expect(updateAct?.goalWeightKg).toBe(57.5);
+    expect(updateAct?.primaryGoal).toBe('lose_fat');
+    expect(actions.some((a) => a.type === 'regenerate_meal_plan')).toBe(true);
+    expect(actions.some((a) => a.type === 'regenerate_workout_plan')).toBe(true);
   });
 });

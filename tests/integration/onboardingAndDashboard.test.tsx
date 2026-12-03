@@ -58,6 +58,7 @@ describe('End-to-end Milestone 1 onboarding & dashboard persistence', () => {
       expect(screen.getByRole('heading', { name: /hello, asha/i })).toBeInTheDocument();
     });
     expect(screen.getByText(/peanuts/i)).toBeInTheDocument();
+    expect(screen.getByText(/calisthenics starter/i)).toBeInTheDocument();
 
     // 4. Simulate page refresh (unmount & remount at /dashboard)
     unmount();

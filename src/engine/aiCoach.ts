@@ -5,6 +5,7 @@ import { findFoodAllergenConflicts } from './nutrition';
 import { buildGinniPromptDirectives } from './ginniPromptAgent';
 import {
   aiCoachResponseSchema,
+  type AiAction,
   type AiCoachRequest,
   type AiCoachResponse,
 } from '../schemas/aiCoach';
@@ -97,8 +98,76 @@ export function validateAndSanitizeAiResponse(
     ...data,
     recommendedFoodIds: safeFoodIds,
     recommendedExerciseIds: safeExerciseIds,
+    actions: data.actions ?? [],
     needsUserConfirmation: true,
   };
+}
+
+/**
+ * Extracts deterministic in-app actions when a user asks Ginni to update goals/weight,
+ * refresh 7-day meal or workout plans, or log hydration.
+ */
+export function extractDeterministicCoachActions(question: string): AiAction[] {
+  const lower = question.toLowerCase();
+  const actions: AiAction[] = [];
+
+  const ageMatch = lower.match(/\b(\d{2})\s*(?:years?|yrs?)\b|age\s*(?:is)?\s*(\d{2})\b/);
+  const currentWeightMatch = lower.match(/(?:around|weighs?|current(?:ly)?|weight(?:\s+is)?)\s*(\d{2,3}(?:\.\d)?)\s*(?:kg)?\b/);
+  const targetRangeMatch = lower.match(/(?:come\s+(?:around|down\s+to)|target|goal\s+weight|reach|to)\s*(?:like\s+a?\s*)?(\d{2,3})(?:\s*(?:to|-)\s*(\d{2,3}))?\s*(?:kg)?\b/);
+
+  const wantsFatLoss = /(lose\s+(?:some\s+)?(?:fat|weight)|fat\s+loss|weight\s+loss|kam\s+karna|reduce\s+weight)/.test(lower);
+  const wantsMuscle = /(build\s+muscle|gain\s+muscle|muscle\s+gain|toned)/.test(lower);
+  const wantsPlan = /(plan|meal\s+plan|diet\s+plan|workout\s+plan|schedule|bana)/.test(lower);
+
+  const ageYears = Number(ageMatch?.[1] ?? ageMatch?.[2]);
+  const currentWeightKg = Number(currentWeightMatch?.[1]);
+  const goalLow = Number(targetRangeMatch?.[1]);
+  const goalHigh = Number(targetRangeMatch?.[2]);
+  const goalWeightKg =
+    goalLow >= 35 && goalLow <= 200
+      ? goalHigh >= 35 && goalHigh <= 200
+        ? Math.round(((goalLow + goalHigh) / 2) * 10) / 10
+        : goalLow
+      : undefined;
+
+  if (
+    (ageYears >= 18 && ageYears <= 105) ||
+    (currentWeightKg >= 35 && currentWeightKg <= 250) ||
+    goalWeightKg !== undefined
+  ) {
+    actions.push({
+      type: 'update_profile_goal',
+      label: 'Update profile targets',
+      ...(ageYears >= 18 && ageYears <= 105 ? { ageYears } : {}),
+      ...(currentWeightKg >= 35 && currentWeightKg <= 250 ? { currentWeightKg } : {}),
+      ...(goalWeightKg !== undefined ? { goalWeightKg } : {}),
+      primaryGoal:
+        wantsFatLoss && wantsMuscle
+          ? 'recomposition'
+          : wantsFatLoss
+            ? 'lose_fat'
+            : wantsMuscle
+              ? 'build_muscle'
+              : undefined,
+    });
+  }
+
+  if (wantsPlan || goalWeightKg !== undefined || /(meal|diet)\s*(?:swap|plan|refresh|update)/.test(lower)) {
+    actions.push({ type: 'regenerate_meal_plan', label: 'Refresh 7-day meal plan' });
+  }
+  if (wantsPlan || /(workout|exercise|training)\s*(?:plan|refresh|update)/.test(lower)) {
+    actions.push({ type: 'regenerate_workout_plan', label: 'Refresh workout plan' });
+  }
+
+  const waterMatch = lower.match(/(?:log|add|drank|drink)\s*(\d{2,4})\s*ml\s*water|(\d+)\s*glass(?:es)?\s*(?:of\s+)?water/);
+  if (waterMatch) {
+    const ml = waterMatch[1] ? Number(waterMatch[1]) : Number(waterMatch[2]) * 250;
+    if (ml >= 50 && ml <= 2000) {
+      actions.push({ type: 'log_water', waterMl: ml, label: `Log ${ml} ml water` });
+    }
+  }
+
+  return actions.slice(0, 4);
 }
 
 /**
@@ -125,6 +194,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
       sourceIds: hormoneTopic ? [hormoneTopic.id] : ['edu_energy_macros'],
       recommendedFoodIds: [],
       recommendedExerciseIds: [],
+      actions: [],
       needsUserConfirmation: true,
       providerUsed: 'deterministic_safety_fallback',
     };
@@ -144,6 +214,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
       sourceIds: ['edu_energy_macros'],
       recommendedFoodIds: [],
       recommendedExerciseIds: [],
+      actions: [],
       needsUserConfirmation: true,
       providerUsed: 'deterministic_knowledge_engine',
     };
@@ -170,6 +241,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
       sourceIds: ['edu_energy_macros'],
       recommendedFoodIds: safeChoices.map((f) => f.id),
       recommendedExerciseIds: [],
+      actions: [],
       needsUserConfirmation: true,
       providerUsed: 'deterministic_rules_engine',
     };
@@ -200,6 +272,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
       sourceIds: ['edu_resistance_progression'],
       recommendedFoodIds: [],
       recommendedExerciseIds: fallbackPool.map((e) => e.id),
+      actions: [],
       needsUserConfirmation: true,
       providerUsed: 'deterministic_rules_engine',
     };
@@ -220,6 +293,7 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
     sourceIds: ['edu_energy_macros', 'edu_resistance_progression', 'edu_sleep_hydration'],
     recommendedFoodIds: [],
     recommendedExerciseIds: [],
+    actions: extractDeterministicCoachActions(req.question),
     needsUserConfirmation: true,
     providerUsed: 'deterministic_rules_engine',
   };

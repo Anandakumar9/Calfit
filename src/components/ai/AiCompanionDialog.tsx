@@ -15,22 +15,31 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { FOOD_CATALOG } from '../../data/foods';
-import { filterSafeFoods, parseNaturalMealText } from '../../engine/nutrition';
+import { filterSafeFoods, generateSevenDayMealPlan, parseNaturalMealText } from '../../engine/nutrition';
 import { filterEligibleExercises } from '../../engine/exerciseEligibility';
+import { generateWeeklyWorkoutPlan } from '../../engine/workoutPlanner';
+import { calculatePersonalisedTargets } from '../../engine/calculations';
 import {
   buildDeterministicCoachResponse,
   buildPrivacyMinimizedCoachContext,
+  extractDeterministicCoachActions,
   validateAndSanitizeAiResponse,
 } from '../../engine/aiCoach';
+import type { AiAction } from '../../schemas/aiCoach';
 import { buildMealIdeaFromPrompt, type IngredientRecipeIdea } from '../../engine/mealIdeas';
 import { getLocalDateKey } from '../../engine/trackers';
 import { sanitizePlainText } from '../../utils/sanitize';
+import { startWhisperCapture, type WhisperSession } from '../../utils/whisperRecorder';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { fetchUserBundle, updatePrivacyToggles } from '../../services/profileService';
-import { fetchTrackerBundle } from '../../services/trackerService';
-import { addMealLog, fetchFoodBundle } from '../../services/foodService';
-import { fetchWorkoutBundle } from '../../services/workoutService';
+import {
+  fetchUserBundle,
+  saveOnboardingAndTargets,
+  updatePrivacyToggles,
+} from '../../services/profileService';
+import { addWaterLog, fetchTrackerBundle } from '../../services/trackerService';
+import { addMealLog, fetchFoodBundle, saveMealPlan } from '../../services/foodService';
+import { fetchWorkoutBundle, saveWorkoutPlan } from '../../services/workoutService';
 import { GinniOceanOrb } from './GinniOceanOrb';
 import { NativeDialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
@@ -75,6 +84,10 @@ export function AiCompanionDialog({
   const activeAudioRef = React.useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = React.useRef<string | null>(null);
   const recognitionRef = React.useRef<SpeechRecognitionInstance | null>(null);
+  const whisperSessionRef = React.useRef<WhisperSession | null>(null);
+  const speechTokenRef = React.useRef(0);
+  const dialogOpenRef = React.useRef(open);
+  dialogOpenRef.current = open;
 
   const { data: bundle } = useQuery({
     queryKey: ['userBundle', user?.id, isDemo],
@@ -106,14 +119,18 @@ export function AiCompanionDialog({
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [inputText, setInputText] = React.useState('');
   const [voiceState, setVoiceState] = React.useState<VoiceStageState>('idle');
+  const [liveHandsFree, setLiveHandsFree] = React.useState(true);
   const [showTranscript, setShowTranscript] = React.useState(false);
   const [voiceNotice, setVoiceNotice] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [loggedFeedback, setLoggedFeedback] = React.useState<string | null>(null);
 
   function stopSpeaking() {
+    speechTokenRef.current += 1;
     if (activeAudioRef.current) {
       try {
+        activeAudioRef.current.onended = null;
+        activeAudioRef.current.onerror = null;
         activeAudioRef.current.pause();
         activeAudioRef.current.currentTime = 0;
       } catch {
@@ -135,10 +152,23 @@ export function AiCompanionDialog({
     setVoiceState((s) => (s === 'speaking' ? 'idle' : s));
   }
 
-  async function speakText(text: string, allowed: boolean) {
+  async function speakText(text: string, allowed: boolean, autoResumeListen = false) {
     if (!allowed || typeof window === 'undefined') return;
     stopSpeaking();
+    const myToken = speechTokenRef.current;
     setVoiceState('speaking');
+
+    const handleFinish = () => {
+      if (speechTokenRef.current !== myToken) return;
+      setVoiceState('idle');
+      if (autoResumeListen && liveHandsFree && savedVoiceEnabled && dialogOpenRef.current) {
+        window.setTimeout(() => {
+          if (dialogOpenRef.current && speechTokenRef.current === myToken) {
+            void startVoiceInput();
+          }
+        }, 280);
+      }
+    };
 
     // For English, try Cloudflare Workers AI natural voice (Deepgram Aura-2) first when online
     if (
@@ -153,15 +183,17 @@ export function AiCompanionDialog({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: text.slice(0, 580) }),
         });
+        if (speechTokenRef.current !== myToken) return;
         if (res.ok && res.status === 200) {
           const blob = await res.blob();
+          if (speechTokenRef.current !== myToken) return;
           if (blob.size > 200) {
             const url = URL.createObjectURL(blob);
             audioUrlRef.current = url;
             const audio = new Audio(url);
             activeAudioRef.current = audio;
-            audio.onended = () => setVoiceState('idle');
-            audio.onerror = () => setVoiceState('idle');
+            audio.onended = handleFinish;
+            audio.onerror = handleFinish;
             await audio.play();
             return;
           }
@@ -172,14 +204,14 @@ export function AiCompanionDialog({
     }
 
     // Multilingual or offline fallback via browser Web Speech
-    if ('speechSynthesis' in window) {
+    if ('speechSynthesis' in window && speechTokenRef.current === myToken) {
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
         utter.lang = languageOption.speechLocale;
         utter.rate = 1;
-        utter.onend = () => setVoiceState('idle');
-        utter.onerror = () => setVoiceState('idle');
+        utter.onend = handleFinish;
+        utter.onerror = handleFinish;
         window.speechSynthesis.speak(utter);
         return;
       } catch {
@@ -197,7 +229,7 @@ export function AiCompanionDialog({
       setVoiceNotice(null);
       setShowTranscript(false);
       if (savedVoiceEnabled && initialMode !== 'camera') {
-        void speakText(greetingText, true);
+        void speakText(greetingText, true, false);
       } else {
         setVoiceState('idle');
       }
@@ -207,6 +239,8 @@ export function AiCompanionDialog({
       }
     } else {
       stopSpeaking();
+      whisperSessionRef.current?.cancel();
+      whisperSessionRef.current = null;
       recognitionRef.current?.stop();
       setVoiceState('idle');
     }
@@ -246,25 +280,50 @@ export function AiCompanionDialog({
     await queryClient.invalidateQueries({ queryKey: ['userBundle', user.id, isDemo] });
   }
 
-  function startVoiceInput() {
+  async function startVoiceInput() {
     setVoiceNotice(null);
     if (!savedVoiceEnabled) {
       setVoiceNotice('Voice assistant is currently turned off. Turn Voice ON above or type below.');
       return;
     }
 
+    // Barge-in: cleanly stop Ginni's speaking audio immediately before listening
     if (voiceState === 'speaking') {
       stopSpeaking();
     }
 
     if (voiceState === 'listening') {
+      if (whisperSessionRef.current) {
+        whisperSessionRef.current.stop();
+        return;
+      }
       recognitionRef.current?.stop();
       setVoiceState('idle');
       return;
     }
 
+    // 1. Prefer Wispr-Flow-style Whisper transcription (/api/voice/transcribe) with silence auto-stop
+    const whisper = startWhisperCapture(language);
+    if (whisper) {
+      whisperSessionRef.current = whisper;
+      setVoiceState('listening');
+      const result = await whisper.promise;
+      whisperSessionRef.current = null;
+      if ('cancelled' in result) {
+        setVoiceState('idle');
+        return;
+      }
+      if ('text' in result && result.text) {
+        setInputText(result.text);
+        await submitPrompt(result.text, true);
+        return;
+      }
+      // Fall through seamlessly to browser SpeechRecognition if Whisper unavailable
+    }
+
     if (!speechSupported) {
-      setVoiceNotice('Browser speech recognition is unavailable—please type your question below.');
+      setVoiceState('idle');
+      setVoiceNotice('Microphone dictation is unavailable here—please type your question below.');
       setShowTranscript(true);
       return;
     }
@@ -284,12 +343,12 @@ export function AiCompanionDialog({
       const transcript = event.results?.[0]?.[0]?.transcript ?? '';
       if (transcript.trim()) {
         setInputText(transcript);
-        void submitPrompt(transcript);
+        void submitPrompt(transcript, true);
       }
     };
     rec.onerror = () => {
       setVoiceState('idle');
-      setVoiceNotice('Could not hear clearly or mic permission denied. Try tapping the mic again or type below.');
+      setVoiceNotice('Could not hear clearly or mic permission denied. Try tapping the orb again or type below.');
     };
     rec.onend = () => {
       setVoiceState((s) => (s === 'listening' ? 'idle' : s));
@@ -300,7 +359,151 @@ export function AiCompanionDialog({
     rec.start();
   }
 
-  async function submitPrompt(rawPrompt?: string) {
+  async function executeGinniActions(rawActions: AiAction[]): Promise<string[]> {
+    if (!user || !bundle?.profile || rawActions.length === 0) return [];
+    const appliedNotes: string[] = [];
+    let currentBundle = bundle;
+
+    for (const act of rawActions) {
+      try {
+        if (act.type === 'update_profile_goal') {
+          const p = currentBundle.profile!;
+          const pref = currentBundle.preferences;
+          const nextAge = act.ageYears ?? p.ageYears;
+          const nextWeight = act.currentWeightKg ?? p.currentWeightKg;
+          const nextGoalWeight = act.goalWeightKg ?? p.goalWeightKg;
+          const nextGoal = act.primaryGoal ?? p.primaryGoal;
+          const nextDiet = act.dietaryPattern ?? p.dietaryPattern;
+
+          const computed = calculatePersonalisedTargets({
+            ageYears: nextAge,
+            sexForFormula: p.sexForFormula,
+            heightCm: p.heightCm,
+            weightKg: nextWeight,
+            primaryGoal: nextGoal,
+            goalPace: p.goalPace,
+            activityLevel: p.activityLevel,
+          });
+
+          await saveOnboardingAndTargets({
+            userId: user.id,
+            isDemo,
+            values: {
+              displayName: p.displayName ?? '',
+              ageYears: nextAge,
+              sexForFormula: p.sexForFormula ?? 'prefer_not_to_say',
+              preferredUnits: p.preferredUnits,
+              heightCm: p.heightCm,
+              currentWeightKg: nextWeight,
+              goalWeightKg: nextGoalWeight,
+              region: p.region,
+              primaryGoal: nextGoal,
+              selectedGoals: act.primaryGoal
+                ? [nextGoal]
+                : ((pref?.privacyPreferences?.goals_list as Array<typeof nextGoal> | undefined) ?? [
+                    nextGoal,
+                  ]),
+              goalPace: p.goalPace,
+              activityLevel: p.activityLevel,
+              typicalSteps: p.typicalSteps,
+              trainingExperience: p.trainingExperience,
+              trainingDaysPerWeek: p.trainingDaysPerWeek,
+              sessionDurationMinutes: p.sessionDurationMinutes,
+              equipment: pref?.equipment ?? ['bodyweight'],
+              movementLimitations: pref?.movementLimitations ?? [],
+              dbBenchPerHandKg: pref?.privacyPreferences?.db_bench_kg ?? null,
+              dbBenchReps: pref?.privacyPreferences?.db_bench_reps ?? null,
+              dietaryPattern: nextDiet,
+              allergens: pref?.allergens ?? [],
+              customAllergens: '',
+              dislikedFoods: (pref?.dislikedFoods ?? []).join(', '),
+              cuisinePreferences: pref?.cuisinePreferences ?? ['Indian', 'Mixed'],
+              cookingAbility: pref?.cookingAbility ?? 'basic',
+              budgetTier: pref?.budgetTier ?? 'moderate',
+              foodAvailability: pref?.foodAvailability ?? 'home_cooked',
+              mealCount: pref?.mealCount ?? 3,
+              averageSleepHours: pref?.sleepRoutine?.averageSleepHours ?? 7,
+              sleepQuality: pref?.sleepRoutine?.sleepQuality ?? 3,
+              stressLevel:
+                (pref?.sleepRoutine?.stressLevel as 'low' | 'moderate' | 'high') ?? 'moderate',
+              healthComfortTags: pref?.privacyPreferences?.health_comfort_tags ?? [],
+              safetyFlags: p.safetyFlags,
+            },
+            calculated: computed,
+            confirmedTargets: {
+              calorieTarget: computed.calorieTarget,
+              proteinG: computed.proteinG,
+              carbsG: computed.carbsG,
+              fatG: computed.fatG,
+              fibreG: computed.fibreG,
+              waterMl: computed.waterMl,
+              sleepMinutes: computed.sleepMinutes,
+            },
+          });
+
+          currentBundle = await fetchUserBundle(user.id, isDemo);
+          await queryClient.invalidateQueries({ queryKey: ['userBundle', user.id, isDemo] });
+          appliedNotes.push(
+            `Updated targets (${nextAge} yrs, ${nextWeight} kg${nextGoalWeight ? ` -> ${nextGoalWeight} kg` : ''}, ~${computed.calorieTarget} kcal/day)`
+          );
+        } else if (act.type === 'regenerate_meal_plan') {
+          const p = currentBundle.profile!;
+          const pref = currentBundle.preferences;
+          const planData = generateSevenDayMealPlan({
+            filter: {
+              dietaryPattern: p.dietaryPattern,
+              allergens: pref?.allergens ?? [],
+              dislikedFoods: pref?.dislikedFoods ?? [],
+            },
+            calorieTarget: currentBundle.activeTarget?.calorieTarget ?? 1900,
+            mealCount: pref?.mealCount ?? 3,
+          });
+          await saveMealPlan({ userId: user.id, isDemo, planData, approved: true });
+          await queryClient.invalidateQueries({ queryKey: ['foodBundle', user.id, isDemo] });
+          appliedNotes.push('Updated 7-day meal plan');
+        } else if (act.type === 'regenerate_workout_plan') {
+          const p = currentBundle.profile!;
+          const pref = currentBundle.preferences;
+          const { eligible } = filterEligibleExercises({
+            equipment: pref?.equipment ?? ['bodyweight'],
+            movementLimitations: pref?.movementLimitations ?? [],
+            trainingExperience: p.trainingExperience,
+            hasClinicianRestriction: Boolean(p.safetyFlags?.medicalRestriction),
+            isMinor: p.ageYears < 18,
+            isPregnantOrBreastfeeding: Boolean(p.safetyFlags?.pregnantOrBreastfeeding),
+          });
+          if (eligible.length > 0) {
+            const scheduleData = generateWeeklyWorkoutPlan({
+              equipment: pref?.equipment ?? ['bodyweight'],
+              movementLimitations: pref?.movementLimitations ?? [],
+              trainingExperience: p.trainingExperience,
+              primaryGoal: p.primaryGoal,
+              trainingDaysPerWeek: p.trainingDaysPerWeek,
+              sessionDurationMinutes: p.sessionDurationMinutes,
+              hasClinicianRestriction: Boolean(p.safetyFlags?.medicalRestriction),
+              isMinor: p.ageYears < 18,
+              isPregnantOrBreastfeeding: Boolean(p.safetyFlags?.pregnantOrBreastfeeding),
+            });
+            await saveWorkoutPlan({ userId: user.id, isDemo, scheduleData, approved: true });
+            await queryClient.invalidateQueries({ queryKey: ['workoutBundle', user.id, isDemo] });
+            appliedNotes.push('Updated weekly workout plan');
+          }
+        } else if (act.type === 'log_water') {
+          await addWaterLog({ userId: user.id, isDemo, amountMl: act.waterMl ?? 250 });
+          await queryClient.invalidateQueries({ queryKey: ['trackerBundle', user.id, isDemo] });
+          appliedNotes.push(`Logged ${act.waterMl ?? 250} ml water`);
+        } else if (act.type === 'open_page' && act.targetPath) {
+          onClose();
+          navigate(act.targetPath);
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+    return appliedNotes;
+  }
+
+  async function submitPrompt(rawPrompt?: string, fromVoiceTurn = false) {
     const clean = sanitizePlainText(rawPrompt ?? inputText, 500);
     if (clean.length < 2) return;
 
@@ -430,18 +633,35 @@ export function AiCompanionDialog({
       setBusy(false);
     }
 
-    const combinedSpeech = `${finalReply.summary} ${finalReply.recommendations.slice(0, 2).join(' ')}`;
+    let actionNotes: string[] = [];
+    const inferredActions = extractDeterministicCoachActions(clean);
+    const mergedActions = [
+      ...(finalReply.actions ?? []),
+      ...inferredActions.filter(
+        (ia) => !(finalReply.actions ?? []).some((fa) => fa.type === ia.type)
+      ),
+    ];
+    if (mergedActions.length > 0) {
+      actionNotes = await executeGinniActions(mergedActions);
+      if (actionNotes.length > 0) {
+        setLoggedFeedback(`Done in Calfit: ${actionNotes.join(' · ')}`);
+      }
+    }
+
+    const actionSpeechPrefix =
+      actionNotes.length > 0 ? `I have updated your app directly: ${actionNotes.join(', ')}. ` : '';
+    const combinedSpeech = `${actionSpeechPrefix}${finalReply.summary} ${finalReply.recommendations.slice(0, 2).join(' ')}`;
     setMessages((prev) => [
       ...prev,
       {
         id: crypto.randomUUID(),
         role: 'assistant',
-        text: `${finalReply.summary}\n• ${finalReply.recommendations.join('\n• ')}`,
+        text: `${actionSpeechPrefix}${finalReply.summary}\n• ${finalReply.recommendations.join('\n• ')}`,
         safetyNotes: finalReply.safetyNotes,
       },
     ]);
     if (savedVoiceEnabled) {
-      void speakText(combinedSpeech, true);
+      void speakText(combinedSpeech, true, fromVoiceTurn);
     } else {
       setVoiceState('idle');
     }
@@ -577,13 +797,15 @@ export function AiCompanionDialog({
 
   const voiceStatusLabel =
     voiceState === 'listening'
-      ? 'Listening… speak naturally'
+      ? 'Listening… pause briefly when done'
       : voiceState === 'thinking'
-        ? 'Ginni is thinking…'
+        ? 'Ginni is thinking & updating your plan…'
         : voiceState === 'speaking'
-          ? 'Ginni is speaking… (tap mic to interrupt)'
+          ? 'Ginni is speaking… (tap orb to interrupt)'
           : savedVoiceEnabled
-            ? 'Voice ready — tap the orb or mic to talk'
+            ? liveHandsFree
+              ? 'Hands-Free Live Voice · Tap orb once to converse'
+              : 'Voice ready — tap the orb or mic to talk'
             : 'Voice muted — type below or turn Voice ON';
 
   return (
@@ -591,9 +813,23 @@ export function AiCompanionDialog({
       <div className="space-y-4">
         {/* Minimal Voice Controls Header */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge tone="primary">Qwen 3.8 · Voice-First Coach</Badge>
+          <Badge tone="primary">Voice-First Wellness Coach</Badge>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {savedVoiceEnabled && (
+              <button
+                type="button"
+                aria-pressed={liveHandsFree}
+                onClick={() => setLiveHandsFree((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                  liveHandsFree
+                    ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+                }`}
+              >
+                <span>{liveHandsFree ? 'Hands-Free ON' : 'Tap-to-Talk'}</span>
+              </button>
+            )}
             <button
               type="button"
               role="switch"

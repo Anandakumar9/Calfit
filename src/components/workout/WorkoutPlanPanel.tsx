@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Check, Dumbbell, HelpCircle, Play, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Activity, Dumbbell, HelpCircle, Play, RefreshCw, ShieldAlert } from 'lucide-react';
 import { EXERCISE_CATALOG } from '../../data/exercises';
 import { filterEligibleExercises } from '../../engine/exerciseEligibility';
 import {
@@ -109,7 +109,7 @@ export function WorkoutPlanPanel() {
 
   const explanation = readinessRec ? buildExplanationPanel(readinessRec) : null;
 
-  async function handleGeneratePlan(approved = false) {
+  async function handleGeneratePlan(approved = true) {
     if (!user || !profile) return;
     setBusy(true);
     try {
@@ -120,17 +120,6 @@ export function WorkoutPlanPanel() {
         sessionDurationMinutes: profile.sessionDurationMinutes,
       });
       await saveWorkoutPlan({ userId: user.id, isDemo, scheduleData, approved });
-      await queryClient.invalidateQueries({ queryKey: ['workoutBundle', user.id, isDemo] });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleApprovePlan() {
-    if (!user || !activePlan) return;
-    setBusy(true);
-    try {
-      await saveWorkoutPlan({ userId: user.id, isDemo, scheduleData: activePlan, approved: true });
       await queryClient.invalidateQueries({ queryKey: ['workoutBundle', user.id, isDemo] });
     } finally {
       setBusy(false);
@@ -261,27 +250,17 @@ export function WorkoutPlanPanel() {
     <div className="space-y-5">
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <Badge tone={workoutBundle?.activeWorkoutPlan?.userApprovedAt ? 'primary' : 'amber'}>
-              {workoutBundle?.activeWorkoutPlan?.userApprovedAt ? 'Approved programme' : 'Draft — review & approve'}
-            </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="primary">Ready to train</Badge>
             <span className="text-sm font-semibold">{activePlan.splitName}</span>
           </div>
           <p className="text-xs text-[var(--muted)] mt-1">{activePlan.safetyNotices[0]}</p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {!workoutBundle?.activeWorkoutPlan?.userApprovedAt && (
-            <Button size="sm" loading={busy} onClick={handleApprovePlan}>
-              <Check className="h-4 w-4" aria-hidden="true" />
-              Approve plan
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" loading={busy} onClick={() => handleGeneratePlan(false)}>
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Rebuild plan
-          </Button>
-        </div>
+        <Button size="sm" variant="secondary" loading={busy} onClick={() => handleGeneratePlan(true)}>
+          <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Rebuild plan</span>
+        </Button>
       </Card>
 
       {/* Day 1-7 Tabs */}
@@ -307,28 +286,32 @@ export function WorkoutPlanPanel() {
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="space-y-4">
             <div className="flex items-center gap-2">
-              <Activity className="h-4.5 w-4.5 text-[var(--primary)]" aria-hidden="true" />
-              <h3 className="font-semibold text-base">Readiness Check</h3>
+              <Activity className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" aria-hidden="true" />
+              <h3 className="font-semibold text-base">How&apos;s the energy today — ready to roll?</h3>
             </div>
             <p className="text-xs text-[var(--muted)]">
-              Adjust today's session safely based on how you feel—no pseudo-scientific scores.
+              Tell us your vibe and we&apos;ll match today&apos;s effort so you finish strong and energized.
             </p>
 
             <div className="space-y-2">
-              <span className="text-xs font-medium block">Energy today</span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {(['low', 'moderate', 'good'] as const).map((lvl) => (
+              <span className="text-xs font-medium block">How charged up are you?</span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {([
+                  { id: 'low', label: 'Low · Easy flow' },
+                  { id: 'moderate', label: 'Steady · Good to go' },
+                  { id: 'good', label: "Fired up · Let's go!" },
+                ] as const).map((opt) => (
                   <button
-                    key={lvl}
+                    key={opt.id}
                     type="button"
-                    onClick={() => setEnergyLevel(lvl)}
-                    className={`min-h-[38px] rounded-lg border text-xs font-medium capitalize cursor-pointer ${
-                      energyLevel === lvl
+                    onClick={() => setEnergyLevel(opt.id)}
+                    className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                      energyLevel === opt.id
                         ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                        : 'border-[var(--border)] text-[var(--muted)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)]'
                     }`}
                   >
-                    {lvl}
+                    {opt.label}
                   </button>
                 ))}
               </div>
@@ -425,35 +408,36 @@ export function WorkoutPlanPanel() {
                       key={`${ex.exerciseId}-${idx}`}
                       className="rounded-xl border border-[var(--border)] p-3.5 space-y-2"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="flex items-start gap-3">
-                          {exCatalog && <ExerciseDemoButton exercise={exCatalog} />}
-                          <div>
-                            <div className="font-semibold text-sm">{ex.name}</div>
-                            <div className="text-xs text-[var(--muted)] tabular-nums">
-                              {ex.sets} sets × {ex.repRange} · {ex.targetEffort}
-                              {ex.restSeconds > 0 ? ` · Rest ${ex.restSeconds}s` : ''}
-                            </div>
-                            {wRec && wRec.workingWeightKg > 0 && (
-                              <div className="text-xs font-medium text-[var(--primary)] mt-1 tabular-nums">
-                                Suggested loads ({wRec.unitNote}):{' '}
-                                {wRec.suggestedSets
-                                  .map((s) => `${s.kind === 'Warm-up' ? 'Warm-up ' : 'S' + s.setNumber + ': '}${s.weightKg}kg×${s.reps}`)
-                                  .join(' · ')}
-                              </div>
-                            )}
+                      <div className="space-y-2">
+                        <div>
+                          <div className="font-semibold text-sm sm:text-base">{ex.name}</div>
+                          <div className="text-xs text-[var(--muted)] tabular-nums mt-0.5">
+                            {ex.sets} sets × {ex.repRange} · {ex.targetEffort}
+                            {ex.restSeconds > 0 ? ` · Rest ${ex.restSeconds}s` : ''}
                           </div>
+                          {wRec && wRec.workingWeightKg > 0 && (
+                            <div className="text-xs font-medium text-[var(--primary)] mt-1 tabular-nums">
+                              Suggested loads ({wRec.unitNote}):{' '}
+                              {wRec.suggestedSets
+                                .map((s) => `${s.kind === 'Warm-up' ? 'Warm-up ' : 'S' + s.setNumber + ': '}${s.weightKg}kg×${s.reps}`)
+                                .join(' · ')}
+                            </div>
+                          )}
                         </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setShowAllSwaps(false);
-                            setSwapExerciseIdx(idx);
-                          }}
-                        >
-                          Swap
-                        </Button>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {exCatalog && <ExerciseDemoButton exercise={exCatalog} />}
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => {
+                              setShowAllSwaps(false);
+                              setSwapExerciseIdx(idx);
+                            }}
+                          >
+                            Swap exercise
+                          </Button>
+                        </div>
                       </div>
                       <p className="text-xs text-[var(--muted)]">{ex.instructions}</p>
                       {wRec && wRec.workingWeightKg > 0 && (

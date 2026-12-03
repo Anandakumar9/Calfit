@@ -28,9 +28,11 @@ describe('DPDP notice, OAuth sign-in options & inline account updates', () => {
     expect(screen.getByRole('button', { name: /continue with github/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /apple/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /install calfit app/i })).toBeInTheDocument();
 
     // Verify Forgot password prompt in Sign in mode validates email first
     fireEvent.click(screen.getByRole('tab', { name: /sign in/i }));
+    expect(screen.getByRole('button', { name: /install calfit app/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /forgot password\?/i }));
     expect(await screen.findByText(/enter your account email first/i)).toBeInTheDocument();
 

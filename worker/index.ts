@@ -73,6 +73,10 @@ function buildGinniSystemPrompt(ctx: Record<string, unknown>): string {
     );
   }
 
+  rules.push(
+    'APP ACTIONS: When the user asks you to update someone’s age/weight/goal, build or refresh their 7-day meal plan or workout plan, or log water, include matching items in "actions" (e.g. {"type":"update_profile_goal","ageYears":42,"currentWeightKg":65,"goalWeightKg":58,"primaryGoal":"lose_fat"}, {"type":"regenerate_meal_plan"}, {"type":"regenerate_workout_plan"}, {"type":"log_water","waterMl":250}). Otherwise return "actions": [].'
+  );
+
   rules.push(`Return ONLY valid JSON matching this exact schema (no markdown code fences):
 {
   "summary": string,
@@ -82,6 +86,7 @@ function buildGinniSystemPrompt(ctx: Record<string, unknown>): string {
   "sourceIds": string[],
   "recommendedFoodIds": string[],
   "recommendedExerciseIds": string[],
+  "actions": Array<{ "type": "update_profile_goal" | "regenerate_meal_plan" | "regenerate_workout_plan" | "log_water" | "open_page", "label"?: string, "ageYears"?: number, "currentWeightKg"?: number, "goalWeightKg"?: number, "primaryGoal"?: string, "waterMl"?: number, "targetPath"?: string }>,
   "needsUserConfirmation": true
 }`);
 
@@ -157,6 +162,7 @@ function normalizeCoachPayload(candidate: Record<string, unknown>): Record<strin
     sourceIds: toStrArray(candidate.sourceIds, 6),
     recommendedFoodIds: toStrArray(candidate.recommendedFoodIds, 6),
     recommendedExerciseIds: toStrArray(candidate.recommendedExerciseIds, 6),
+    actions: Array.isArray(candidate.actions) ? candidate.actions.slice(0, 4) : [],
     needsUserConfirmation: true,
   };
 }
@@ -414,9 +420,9 @@ async function handleVoiceStt(request: Request, env: WorkerEnv): Promise<Respons
     return Response.json({ error: 'Audio recording too large.' }, { status: 413 });
   }
 
-  let body: { audioBase64?: string };
+  let body: { audioBase64?: string; language?: string };
   try {
-    body = (await request.json()) as { audioBase64?: string };
+    body = (await request.json()) as { audioBase64?: string; language?: string };
   } catch {
     return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
   }
@@ -427,11 +433,20 @@ async function handleVoiceStt(request: Request, env: WorkerEnv): Promise<Respons
 
   if (env.AI) {
     try {
+      const langCode = typeof body.language === 'string' && body.language !== 'en' ? body.language : undefined;
       const res = (await env.AI.run(VOICE_STT_MODEL, {
         audio: body.audioBase64,
+        task: 'transcribe',
+        vad_filter: true,
+        initial_prompt:
+          'Calfit wellness coaching: kg weights, dumbbell, squats, protein, calories, Hindi, Hinglish, Telugu, Tamil, Kannada, Marathi, Bengali, English.',
+        ...(langCode ? { language: langCode } : {}),
       })) as { text?: string };
       if (res?.text && typeof res.text === 'string') {
-        return Response.json({ text: res.text.trim() });
+        return Response.json({
+          text: res.text.trim(),
+          provider: 'whisper-large-v3-turbo',
+        });
       }
     } catch {
       // Fall through

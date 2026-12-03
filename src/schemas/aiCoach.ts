@@ -51,6 +51,30 @@ export const aiCoachRequestSchema = z.object({
   }),
 });
 
+export const aiActionSchema = z.object({
+  type: z.enum([
+    'update_profile_goal',
+    'regenerate_meal_plan',
+    'regenerate_workout_plan',
+    'log_water',
+    'open_page',
+  ]),
+  label: z.string().max(80).optional(),
+  ageYears: z.number().int().min(13).max(110).optional(),
+  currentWeightKg: z.number().min(30).max(300).optional(),
+  goalWeightKg: z.number().min(30).max(300).optional(),
+  primaryGoal: z
+    .enum(['lose_fat', 'build_muscle', 'recomposition', 'general_fitness', 'maintain', 'strength_endurance'])
+    .optional(),
+  dietaryPattern: z
+    .enum(['vegetarian', 'vegan', 'eggetarian', 'pescatarian', 'omnivore', 'other'])
+    .optional(),
+  waterMl: z.number().int().min(50).max(2000).optional(),
+  targetPath: z.enum(['/plan', '/track', '/dashboard', '/profile']).optional(),
+});
+
+export type AiAction = z.infer<typeof aiActionSchema>;
+
 export const aiCoachResponseSchema = z.object({
   summary: z.string().min(1).max(800),
   recommendations: z.array(z.string().max(260)).max(6),
@@ -59,6 +83,7 @@ export const aiCoachResponseSchema = z.object({
   sourceIds: z.array(z.string()).max(6),
   recommendedFoodIds: z.array(z.string()).max(6).default([]),
   recommendedExerciseIds: z.array(z.string()).max(6).default([]),
+  actions: z.array(aiActionSchema).max(4).default([]),
   needsUserConfirmation: z.literal(true),
   providerUsed: z.string().optional(),
 });

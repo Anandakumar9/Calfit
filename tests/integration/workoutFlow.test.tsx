@@ -32,6 +32,9 @@ describe('Milestone 4 workout plan, readiness & session logging persistence', ()
     fireEvent.click(genBtn);
 
     expect(await screen.findByRole('button', { name: /start & log workout/i })).toBeInTheDocument();
+    expect(screen.getByText(/how's the energy today/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve plan/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/draft — review & approve/i)).not.toBeInTheDocument();
 
     // Open exercise form demo and check voice guide button is present
     const watchBtns = screen.getAllByRole('button', { name: /watch form/i });

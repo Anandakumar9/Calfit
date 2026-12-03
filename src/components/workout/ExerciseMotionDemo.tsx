@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { Eye, Square, Volume2 } from 'lucide-react';
+import { Eye, Pause, Play, Square, Volume2 } from 'lucide-react';
 import type { ExerciseCatalogItem, ExerciseMotionKey } from '../../data/exercises';
+import { getPublicDomainDemoFrames } from '../../data/exerciseDemos';
 import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -592,25 +593,73 @@ function renderExerciseScene(motionKey: ExerciseMotionKey) {
 }
 
 export function ExerciseMotionGraphic({
+  exerciseId,
   motionKey,
   label,
 }: {
+  exerciseId?: string;
   motionKey: ExerciseMotionKey;
   label: string;
 }) {
   const cue = MOTION_CUES[motionKey] ?? '2s controlled lower · smooth drive';
+  const frames = React.useMemo(
+    () => getPublicDomainDemoFrames(exerciseId, motionKey),
+    [exerciseId, motionKey]
+  );
+  const [frameIdx, setFrameIdx] = React.useState(0);
+  const [paused, setPaused] = React.useState(false);
+  const [imgFailed, setImgFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    setImgFailed(false);
+    setFrameIdx(0);
+  }, [exerciseId, motionKey]);
+
+  React.useEffect(() => {
+    if (!frames || imgFailed || paused) return;
+    const timer = window.setInterval(() => {
+      setFrameIdx((i) => (i === 0 ? 1 : 0));
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [frames, imgFailed, paused]);
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-      <svg
-        viewBox="0 0 220 144"
-        className="h-36 w-full max-w-[260px]"
-        role="img"
-        aria-label={`Animated posture demonstration for ${label}`}
-      >
-        {renderExerciseScene(motionKey)}
-      </svg>
-      <span className="mt-1 rounded-full bg-[var(--amber-soft)] px-3 py-0.5 text-[11px] font-medium text-[var(--amber)] text-center">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3.5 space-y-2.5">
+      {frames && !imgFailed ? (
+        <div className="relative w-full overflow-hidden rounded-xl bg-white">
+          <img
+            src={frames[frameIdx]}
+            alt={`${label} — ${frameIdx === 0 ? 'Start posture' : 'Peak movement'}`}
+            loading="eager"
+            onError={() => setImgFailed(true)}
+            className="mx-auto h-48 sm:h-56 w-full object-contain transition-opacity duration-200"
+          />
+          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
+            <span className="rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-xs">
+              {frameIdx === 0 ? 'Step 1 · Start' : 'Step 2 · Peak'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'Play movement demo' : 'Pause movement demo'}
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-black/70 px-2.5 text-[11px] font-medium text-white cursor-pointer"
+            >
+              {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+              <span>{paused ? 'Play' : 'Pause'}</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <svg
+          viewBox="0 0 220 144"
+          className="h-36 w-full max-w-[260px]"
+          role="img"
+          aria-label={`Animated posture demonstration for ${label}`}
+        >
+          {renderExerciseScene(motionKey)}
+        </svg>
+      )}
+      <span className="rounded-full bg-[var(--amber-soft)] px-3 py-1 text-xs font-medium text-[var(--amber)] text-center">
         {cue}
       </span>
     </div>
@@ -709,61 +758,68 @@ export function ExerciseDemoButton({ exercise }: { exercise: ExerciseCatalogItem
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        size="sm"
+        variant="secondary"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)] cursor-pointer"
       >
-        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        <Eye className="h-4 w-4 text-[var(--primary)] shrink-0" aria-hidden="true" />
         <span>Watch form</span>
-      </button>
+      </Button>
 
-      <NativeDialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={`${exercise.name} — Form Demo`}
-      >
-        <div className="space-y-4">
-          <ExerciseMotionGraphic motionKey={exercise.motionKey} label={exercise.name} />
+      {open && (
+        <NativeDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          title={`${exercise.name} — Form Demo`}
+        >
+          <div className="space-y-4">
+            <ExerciseMotionGraphic
+              exerciseId={exercise.id}
+              motionKey={exercise.motionKey}
+              label={exercise.name}
+            />
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5">
-              <Badge tone="primary">{exercise.primaryMuscles.join(', ')}</Badge>
-              <Badge tone="neutral">{exercise.difficulty}</Badge>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                <Badge tone="primary">{exercise.primaryMuscles.join(', ')}</Badge>
+                <Badge tone="neutral">{exercise.difficulty}</Badge>
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                variant={speaking ? 'secondary' : 'primary'}
+                onClick={() => void toggleVoiceNote()}
+              >
+                {speaking ? (
+                  <>
+                    <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Stop voice cue</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Listen to form guide</span>
+                  </>
+                )}
+              </Button>
             </div>
 
-            <Button
-              type="button"
-              size="sm"
-              variant={speaking ? 'secondary' : 'primary'}
-              onClick={() => void toggleVoiceNote()}
-            >
-              {speaking ? (
-                <>
-                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Stop voice cue</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Listen to form guide</span>
-                </>
-              )}
-            </Button>
-          </div>
+            <div className="space-y-1">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                How to perform cleanly
+              </h4>
+              <p className="text-sm text-[var(--text)] leading-relaxed">{exercise.instructions}</p>
+            </div>
 
-          <div className="space-y-1">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
-              How to perform cleanly
-            </h4>
-            <p className="text-sm text-[var(--text)] leading-relaxed">{exercise.instructions}</p>
+            <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-xs text-[var(--amber)]">
+              <strong>Common mistake to avoid:</strong> {exercise.commonErrors}
+            </div>
           </div>
-
-          <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-xs text-[var(--amber)]">
-            <strong>Common mistake to avoid:</strong> {exercise.commonErrors}
-          </div>
-        </div>
-      </NativeDialog>
+        </NativeDialog>
+      )}
     </>
   );
 }

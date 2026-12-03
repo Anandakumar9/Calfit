@@ -10,6 +10,7 @@ import { Card } from '../components/ui/Card';
 import { Field, inputBaseClass } from '../components/ui/Field';
 import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { GitHubLogo, GoogleLogo, SlackLogo } from '../components/ui/OAuthIcons';
+import { InstallAppCard } from '../components/pwa/InstallAppCard';
 
 export function AuthPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -415,6 +416,8 @@ export function AuthPage() {
             </>
           )}
         </Card>
+
+        <InstallAppCard compact />
       </div>
     </div>
   );

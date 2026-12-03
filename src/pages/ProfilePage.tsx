@@ -9,12 +9,11 @@ import {
   LogOut,
   ShieldCheck,
   SlidersHorizontal,
-  Smartphone,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
-import { useInstallPrompt } from '../hooks/useInstallPrompt';
+import { InstallAppCard } from '../components/pwa/InstallAppCard';
 import {
   fetchUserBundle,
   updateDisplayName,
@@ -31,7 +30,6 @@ export function ProfilePage() {
   const { user, isDemo, isPasswordRecovery, clearPasswordRecovery, signOut } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { canPromptInstall, isInstalled, isIosSafari, triggerInstall } = useInstallPrompt();
 
   const [displayNameInput, setDisplayNameInput] = React.useState('');
   const [newPassword, setNewPassword] = React.useState('');
@@ -297,34 +295,7 @@ export function ProfilePage() {
       </Card>
 
       {/* Install Mobile / Desktop Web App (PWA) */}
-      <Card className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Smartphone className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-          <h2 className="font-semibold text-base">Install Calfit on Your Phone (Free PWA)</h2>
-        </div>
-        {isInstalled ? (
-          <p className="text-sm text-[var(--primary)] font-medium">
-            Calfit is installed on this device.
-          </p>
-        ) : canPromptInstall ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[var(--muted)]">
-              Install directly from Chrome with zero app-store downloads.
-            </p>
-            <Button size="sm" onClick={() => void triggerInstall()}>
-              Install Calfit app
-            </Button>
-          </div>
-        ) : isIosSafari ? (
-          <p className="text-xs text-[var(--muted)]">
-            On iPhone/iPad Safari: tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.
-          </p>
-        ) : (
-          <p className="text-xs text-[var(--muted)]">
-            On Android Chrome: open the browser menu (⋮) and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-          </p>
-        )}
-      </Card>
+      <InstallAppCard />
 
       <Card className="space-y-3">
         <h2 className="font-semibold text-base">Appearance</h2>
@@ -412,14 +383,18 @@ export function ProfilePage() {
         </div>
 
         <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
-          <Button variant="ghost" size="sm" onClick={() => setDeleteDialogOpen(true)} className="text-[var(--danger)]">
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Delete my account & all data
+          <Button
+            variant="secondary"
+            onClick={() => setDeleteDialogOpen(true)}
+            className="w-full sm:w-auto border-[var(--danger)]/40 text-[var(--danger)] hover:bg-[var(--danger-soft)]/50"
+          >
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Delete my account & all data</span>
           </Button>
 
-          <Button variant="secondary" onClick={() => signOut()}>
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Sign out
+          <Button variant="secondary" onClick={() => signOut()} className="w-full sm:w-auto">
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Sign out</span>
           </Button>
         </div>
       </Card>

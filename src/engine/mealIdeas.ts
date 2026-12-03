@@ -25,6 +25,20 @@ export function buildMealIdeaFromPrompt(
   declaredAllergens: string[] = []
 ): IngredientRecipeIdea | null {
   const text = sanitizePlainText(rawPrompt, 500).toLowerCase();
+
+  // Do NOT hijack general fat-loss, workout, or plan-building questions into a recipe card
+  const isGoalOrPlanQuestion =
+    /(lose\s+(?:some\s+)?(?:fat|weight)|weight\s+loss|fat\s+loss|mother|years\s+old|age\s+\d+|kg\b|workout|exercise|plan\s+(?:for|a|my))/.test(
+      text
+    );
+  const hasExplicitRecipeIntent =
+    /(what\s+can\s+i\s+(?:make|cook)|recipe|i\s+have|had\s+these\s+items|ingredients?|make\s+(?:breakfast|lunch|dinner|snack)|cook\s+(?:with|using))/.test(
+      text
+    );
+  if (isGoalOrPlanQuestion && !hasExplicitRecipeIntent) {
+    return null;
+  }
+
   const parsed = parseNaturalMealText(text, declaredAllergens, FOOD_CATALOG);
 
   const hasBread =
@@ -133,7 +147,7 @@ export function buildMealIdeaFromPrompt(
       { caloriesKcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fibreG: 0 }
     );
 
-    if (items.length > 0) {
+    if (hasExplicitRecipeIntent && items.length > 0) {
       return {
         title: `Quick Meal Idea using ${items.map((i) => i.food.name).join(' + ')}`,
         steps: [

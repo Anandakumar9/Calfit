@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, RefreshCw, ShoppingBasket, Utensils, Dumbbell } from 'lucide-react';
+import { RefreshCw, ShoppingBasket, Utensils, Dumbbell } from 'lucide-react';
 import { FOOD_CATALOG } from '../data/foods';
 import {
   buildGroceryList,
@@ -55,7 +55,7 @@ export function PlanPage() {
   const safeFoods = React.useMemo(() => filterSafeFoods(FOOD_CATALOG, filterCtx), [filterCtx]);
   const activePlan = foodBundle?.activeMealPlan?.planData ?? null;
 
-  async function handleGeneratePlan(approved = false) {
+  async function handleGeneratePlan(approved = true) {
     if (!user) return;
     setBusy(true);
     try {
@@ -65,17 +65,6 @@ export function PlanPage() {
         mealCount: userBundle?.preferences?.mealCount ?? 3,
       });
       await saveMealPlan({ userId: user.id, isDemo, planData, approved });
-      await queryClient.invalidateQueries({ queryKey: ['foodBundle', user.id, isDemo] });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleApprovePlan() {
-    if (!user || !activePlan) return;
-    setBusy(true);
-    try {
-      await saveMealPlan({ userId: user.id, isDemo, planData: activePlan, approved: true });
       await queryClient.invalidateQueries({ queryKey: ['foodBundle', user.id, isDemo] });
     } finally {
       setBusy(false);
@@ -197,11 +186,9 @@ export function PlanPage() {
         <div className="space-y-4">
           {/* Action bar */}
           <Card className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2">
-                <Badge tone={foodBundle?.activeMealPlan?.userApprovedAt ? 'primary' : 'amber'}>
-                  {foodBundle?.activeMealPlan?.userApprovedAt ? 'Approved plan' : 'Draft — review & approve'}
-                </Badge>
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="primary">Ready to follow</Badge>
                 {filterCtx.allergens.length > 0 && (
                   <span className="text-xs text-[var(--muted)]">
                     Excluded: {filterCtx.allergens.join(', ')}
@@ -211,19 +198,13 @@ export function PlanPage() {
               <p className="text-xs text-[var(--muted)]">{activePlan.notes[0]}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!foodBundle?.activeMealPlan?.userApprovedAt && (
-                <Button size="sm" loading={busy} onClick={handleApprovePlan}>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  Approve plan
-                </Button>
-              )}
               <Button size="sm" variant="secondary" onClick={() => setShowGrocery(true)}>
                 <ShoppingBasket className="h-4 w-4" aria-hidden="true" />
-                Grocery list ({groceryList.length})
+                <span>Grocery list ({groceryList.length})</span>
               </Button>
-              <Button size="sm" variant="ghost" loading={busy} onClick={() => handleGeneratePlan(false)}>
+              <Button size="sm" variant="ghost" loading={busy} onClick={() => handleGeneratePlan(true)}>
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Regenerate
+                <span>Regenerate</span>
               </Button>
             </div>
           </Card>

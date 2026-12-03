@@ -37,6 +37,8 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     expect(
       await screen.findByText(/hi anand, what's going on\? how are you\?/i)
     ).toBeInTheDocument();
+    expect(screen.queryByText(/qwen 3\.8/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/voice-first wellness coach/i)).toBeInTheDocument();
 
     // Toggle Voice OFF inside chatbot and verify persisted state syncs to Profile Settings
     const voiceSwitch = screen.getByRole('switch');

@@ -17,6 +17,7 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { RadialRing } from '../components/ui/RadialRing';
 import { NativeDialog } from '../components/ui/Dialog';
+import { CalisthenicsStarterSection } from '../components/dashboard/CalisthenicsStarterSection';
 
 const GOAL_LABELS: Record<string, string> = {
   lose_fat: 'Gradual fat loss',
@@ -330,6 +331,9 @@ export function DashboardPage() {
           </dl>
         </Card>
       </div>
+
+      {/* Beginner Calisthenics Starter Roadmap */}
+      <CalisthenicsStarterSection />
 
       {/* Transparency Dialog */}
       <NativeDialog
