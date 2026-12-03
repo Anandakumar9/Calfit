@@ -6,6 +6,7 @@ import {
   generateSevenDayMealPlan,
   parseNaturalMealText,
 } from '../../src/engine/nutrition';
+import { onboardingFormSchema } from '../../src/schemas/onboarding';
 
 describe('Hard allergen exclusions & dietary filtering', () => {
   it('never includes declared peanut or dairy allergens in safe foods or 7-day meal plans', () => {
@@ -64,5 +65,82 @@ describe('Natural text meal parser', () => {
     expect(res.items).toHaveLength(1);
     expect(res.items[0].food.id).toBe('food_paneer');
     expect(res.items[0].caloriesKcal).toBe(530); // 2 * 265
+  });
+});
+
+describe('Omnivore & Vegetarian 7-day meal generation and multi-goal schema', () => {
+  it('includes real non-veg items in omnivore 7-day meal plans and excludes them for vegetarian', () => {
+    const omnivorePlan = generateSevenDayMealPlan({
+      filter: {
+        dietaryPattern: 'omnivore',
+        allergens: [],
+        dislikedFoods: [],
+      },
+      calorieTarget: 1900,
+    });
+
+    const omnivoreFoodIds = omnivorePlan.days.flatMap((d) =>
+      [...d.slots.breakfast, ...d.slots.lunch, ...d.slots.snack, ...d.slots.dinner].map((i) => i.foodId)
+    );
+    const hasNonVeg = omnivoreFoodIds.some((id) =>
+      [
+        'food_chicken_breast',
+        'food_chicken_curry',
+        'food_chicken_tikka',
+        'food_chicken_rice_bowl',
+        'food_fish_grilled',
+        'food_fish_curry',
+        'food_prawns_stirfry',
+        'food_eggs_boiled',
+        'food_egg_bhurji',
+      ].includes(id)
+    );
+    expect(hasNonVeg).toBe(true);
+
+    const vegPlan = generateSevenDayMealPlan({
+      filter: {
+        dietaryPattern: 'vegetarian',
+        allergens: [],
+        dislikedFoods: [],
+      },
+      calorieTarget: 1900,
+    });
+
+    const vegFoodIds = vegPlan.days.flatMap((d) =>
+      [...d.slots.breakfast, ...d.slots.lunch, ...d.slots.snack, ...d.slots.dinner].map((i) => i.foodId)
+    );
+    for (const id of vegFoodIds) {
+      const food = FOOD_CATALOG.find((f) => f.id === id);
+      expect(food?.dietaryTags).toContain('vegetarian');
+    }
+  });
+
+  it('validates multi-goal selection combining lose_fat and build_muscle as recomposition', () => {
+    const parsed = onboardingFormSchema.safeParse({
+      displayName: 'Lakshmi',
+      ageYears: 48,
+      sexForFormula: 'female',
+      heightCm: 160,
+      currentWeightKg: 66,
+      primaryGoal: 'recomposition',
+      selectedGoals: ['lose_fat', 'build_muscle'],
+      goalPace: 'gentle',
+      activityLevel: 'moderate',
+      dietaryPattern: 'omnivore',
+      allergens: [],
+      equipment: ['bodyweight', 'dumbbells'],
+      trainingExperience: 'beginner',
+      trainingDaysPerWeek: 3,
+      sessionDurationMinutes: 35,
+      movementLimitations: ['knee_sensitivity'],
+      region: 'IN',
+      preferredUnits: 'metric',
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.selectedGoals).toEqual(['lose_fat', 'build_muscle']);
+      expect(parsed.data.primaryGoal).toBe('recomposition');
+    }
   });
 });

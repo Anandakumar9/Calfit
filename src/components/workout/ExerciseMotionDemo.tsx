@@ -1,210 +1,762 @@
 import * as React from 'react';
-import { PlayCircle } from 'lucide-react';
+import { Eye, Square, Volume2 } from 'lucide-react';
 import type { ExerciseCatalogItem, ExerciseMotionKey } from '../../data/exercises';
-import { NativeDialog } from '../ui/Dialog';
+import { useLanguage } from '../../context/LanguageContext';
 import { Badge } from '../ui/Card';
+import { Button } from '../ui/Button';
+import { NativeDialog } from '../ui/Dialog';
 
-/**
- * Crisp looping biomechanical movement reference built with inline SVG + SMIL/CSS motion.
- * Works 100% offline, matches light/dark theme tokens, and complies with strict CSP ('self').
- */
-export function ExerciseMotionGraphic({
-  motionKey,
-  size = 'sm',
-}: {
-  motionKey?: ExerciseMotionKey;
-  size?: 'sm' | 'lg';
-}) {
-  const key = motionKey ?? 'squat';
-  const dim = size === 'lg' ? 'h-48 w-full max-w-xs' : 'h-14 w-14 shrink-0';
+const MOTION_CUES: Partial<Record<ExerciseMotionKey, string>> = {
+  squat: 'Sit back between heels · knees track toes',
+  leg_press: 'Feet hip-width on sled · smooth 2s bend',
+  hinge: 'Soft knees · push hips back · flat spine',
+  leg_curl: 'Anchor hips · curl heels smoothly back',
+  lunge: 'Tall torso · lower back knee straight down',
+  calf_raise: 'Full ankle stretch bottom -> pause on toes',
+  pushup: 'Straight body line · elbows 45 deg back',
+  bench_press: 'Shoulder blades pinched · press over mid-chest',
+  incline_press: '35 deg bench · lower gently to upper chest',
+  cable_fly: 'Soft elbows · sweep arms in wide hugging arc',
+  overhead_press: 'Ribs stacked · press straight overhead',
+  lateral_raise: 'Lead with elbows · stop at shoulder height',
+  triceps_pushdown: 'Elbows locked by ribs · extend forearms down',
+  lat_pulldown: 'Chest tall · drive elbows toward hips',
+  pullup: 'Full hang -> pull chest smoothly toward bar',
+  seated_row: 'Spine tall · pull handle to lower ribs',
+  band_row: 'Anchor steady · squeeze shoulder blades back',
+  face_pull: 'Pull rope toward forehead · elbows high',
+  db_row: 'Brace 1 hand on bench · pull weight to hip',
+  bicep_curl: 'Elbows pinned at sides · curl without swing',
+  prone_pull: 'Face down on mat · draw elbows into W shape',
+  core_brace: 'Lie flat on back · extend opposite arm & leg',
+  plank: 'Forearms stacked · ribs down · straight line',
+  walk: 'Tall posture · rhythmic heel-to-toe stride',
+  mobility: 'Breathe slow · glide gently through full range',
+};
 
-  // Choose looping biomechanical figure based on movement plane
-  const isPullDown = key === 'lat_pulldown' || key === 'pullup';
-  const isRow = key === 'seated_row' || key === 'db_row' || key === 'band_row' || key === 'face_pull';
-  const isPress = key === 'bench_press' || key === 'incline_press' || key === 'cable_fly';
-  const isOverhead = key === 'overhead_press' || key === 'lateral_raise';
-  const isPushup = key === 'pushup' || key === 'plank';
-  const isArm = key === 'bicep_curl' || key === 'triceps_pushdown';
-  const isHinge = key === 'hinge' || key === 'leg_curl';
+function renderExerciseScene(motionKey: ExerciseMotionKey) {
+  const personColor = '#0f766e';
+  const limbSecondary = '#0284c7';
+  const weightColor = '#d97706';
+  const benchColor = '#64748b';
+  const floorColor = '#cbd5e1';
 
-  return (
-    <div
-      className={`${dim} rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-center overflow-hidden p-1.5`}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 120 96" className="h-full w-full text-[var(--primary)]">
-        {/* Floor / Bench reference */}
-        <line x1="12" y1="84" x2="108" y2="84" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" strokeLinecap="round" />
+  switch (motionKey) {
+    case 'core_brace':
+      // Dead Bug / Bird-Dog: Lying flat on back on mat, knees bent 90 deg, opposite arm & leg extend cleanly
+      return (
+        <>
+          <rect x="24" y="114" width="172" height="5" rx="2.5" fill={floorColor} />
+          {/* Supine torso flat on mat, head at right */}
+          <circle cx="170" cy="100" r="8" fill={personColor} />
+          <line x1="160" y1="104" x2="96" y2="106" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          {/* Fixed opposite leg bent 90 deg */}
+          <polyline points="96,106 94,74 64,74" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.55" />
+          {/* Moving extending leg */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 96 106;-38 96 106;0 96 106"
+              dur="2.8s"
+              repeatCount="indefinite"
+            />
+            <polyline points="96,106 94,72 60,72" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          {/* Fixed arm straight up */}
+          <line x1="150" y1="102" x2="150" y2="68" stroke={limbSecondary} strokeWidth="4" strokeLinecap="round" opacity="0.55" />
+          {/* Moving extending arm overhead */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 150 102;52 150 102;0 150 102"
+              dur="2.8s"
+              repeatCount="indefinite"
+            />
+            <line x1="150" y1="102" x2="150" y2="66" stroke={weightColor} strokeWidth="4.5" strokeLinecap="round" />
+          </g>
+          <text x="110" y="26" textAnchor="middle" fontSize="9" fill="#475569" fontWeight="600">
+            BACK FLAT · ALTERNATE ARM &amp; LEG
+          </text>
+        </>
+      );
 
-        {isPullDown ? (
-          <>
-            {/* Cable tower */}
-            <line x1="60" y1="8" x2="60" y2="30" stroke="currentColor" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="3 2" />
-            {/* Athlete seated torso & head */}
-            <circle cx="60" cy="40" r="6" fill="currentColor" opacity="0.9" />
-            <line x1="60" y1="47" x2="60" y2="74" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-            {/* Animated lat pulldown bar & elbows */}
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,-10; 0,14; 0,-10" dur="2.6s" repeatCount="indefinite" />
-              <line x1="34" y1="24" x2="86" y2="24" stroke="var(--amber)" strokeWidth="3.5" strokeLinecap="round" />
-              <polyline points="60,50 42,36 38,24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-              <polyline points="60,50 78,36 82,24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-            </g>
-          </>
-        ) : isRow ? (
-          <>
-            {/* Athlete seated/hinged torso */}
-            <circle cx="38" cy="36" r="6" fill="currentColor" opacity="0.9" />
-            <line x1="38" y1="42" x2="36" y2="74" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-            <line x1="36" y1="74" x2="86" y2="74" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            {/* Animated cable/DB pulling elbow back */}
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="18,0; -4,0; 18,0" dur="2.4s" repeatCount="indefinite" />
-              <polyline points="40,48 56,52 72,48" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-              <rect x="70" y="42" width="10" height="12" rx="2.5" fill="var(--amber)" />
-            </g>
-          </>
-        ) : isPress ? (
-          <>
-            {/* Bench + supine torso */}
-            <rect x="26" y="64" width="66" height="6" rx="2" fill="currentColor" opacity="0.3" />
-            <circle cx="34" cy="54" r="5.5" fill="currentColor" opacity="0.9" />
-            <line x1="40" y1="58" x2="86" y2="58" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-            {/* Animated dumbbell/bar press path */}
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,12; 0,-12; 0,12" dur="2.4s" repeatCount="indefinite" />
-              <line x1="56" y1="44" x2="56" y2="56" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
-              <rect x="46" y="34" width="20" height="7" rx="3" fill="var(--amber)" />
-            </g>
-          </>
-        ) : isOverhead ? (
-          <>
-            {/* Standing torso */}
-            <circle cx="60" cy="38" r="6" fill="currentColor" opacity="0.9" />
-            <line x1="60" y1="45" x2="60" y2="82" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+    case 'db_row':
+      // One-Arm Dumbbell Row: Flat bench + hand braced on bench, torso hinged parallel, dumbbell pulled to hip
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          {/* Weight Bench */}
+          <rect x="44" y="88" width="96" height="8" rx="3" fill={benchColor} />
+          <line x1="56" y1="96" x2="56" y2="126" stroke={benchColor} strokeWidth="4" />
+          <line x1="128" y1="96" x2="128" y2="126" stroke={benchColor} strokeWidth="4" />
+          {/* Standing leg + knee on bench */}
+          <polyline points="116,66 138,94 146,125" fill="none" stroke={limbSecondary} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points="114,66 108,88 86,88" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Torso hinged nearly flat + braced support arm */}
+          <line x1="115" y1="66" x2="70" y2="56" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <circle cx="58" cy="52" r="8" fill={personColor} />
+          <line x1="72" y1="58" x2="66" y2="88" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+          {/* Rowing arm + orange Dumbbell moving vertically */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,18;0,0;0,18"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <polyline points="74,60 92,72 92,92" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="81" y="90" width="22" height="9" rx="3" fill={weightColor} />
+          </g>
+          <text x="110" y="24" textAnchor="middle" fontSize="9" fill="#475569" fontWeight="600">
+            BRACE ON BENCH · PULL TO HIP
+          </text>
+        </>
+      );
+
+    case 'bench_press':
+    case 'incline_press': {
+      const isIncline = motionKey === 'incline_press';
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          {/* Bench (flat or 35° incline) */}
+          {isIncline ? (
+            <>
+              <line x1="56" y1="98" x2="108" y2="66" stroke={benchColor} strokeWidth="8" strokeLinecap="round" />
+              <line x1="56" y1="98" x2="140" y2="98" stroke={benchColor} strokeWidth="7" strokeLinecap="round" />
+              <line x1="70" y1="98" x2="70" y2="126" stroke={benchColor} strokeWidth="4" />
+              <line x1="130" y1="98" x2="130" y2="126" stroke={benchColor} strokeWidth="4" />
+              {/* Athlete leaning on incline */}
+              <circle cx="114" cy="56" r="8" fill={personColor} />
+              <line x1="108" y1="64" x2="72" y2="90" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+              <polyline points="72,92 140,94 148,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </>
+          ) : (
+            <>
+              <rect x="50" y="92" width="98" height="8" rx="3" fill={benchColor} />
+              <line x1="62" y1="100" x2="62" y2="126" stroke={benchColor} strokeWidth="4" />
+              <line x1="136" y1="100" x2="136" y2="126" stroke={benchColor} strokeWidth="4" />
+              {/* Athlete supine on flat bench */}
+              <circle cx="56" cy="80" r="8" fill={personColor} />
+              <line x1="66" y1="84" x2="118" y2="86" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+              <polyline points="118,86 146,88 152,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </>
+          )}
+          {/* Animated pressing arms + barbell/dumbbells */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values={isIncline ? '0,-20;0,2;0,-20' : '0,-22;0,4;0,-22'}
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line
+              x1={isIncline ? '94' : '82'}
+              y1={isIncline ? '70' : '82'}
+              x2={isIncline ? '106' : '82'}
+              y2={isIncline ? '44' : '54'}
+              stroke={personColor}
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+            <rect
+              x={isIncline ? '92' : '64'}
+              y={isIncline ? '38' : '48'}
+              width={isIncline ? '28' : '36'}
+              height="8"
+              rx="3"
+              fill={weightColor}
+            />
+          </g>
+        </>
+      );
+    }
+
+    case 'pushup':
+      return (
+        <>
+          <line x1="20" y1="122" x2="200" y2="122" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          {/* Feet anchored at left */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 46 118;12 46 118;0 46 118"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="46" y1="118" x2="148" y2="74" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <circle cx="160" cy="68" r="8" fill={personColor} />
+            <line x1="146" y1="76" x2="146" y2="120" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+          </g>
+        </>
+      );
+
+    case 'plank':
+      return (
+        <>
+          <rect x="24" y="116" width="172" height="5" rx="2.5" fill={floorColor} />
+          {/* Rigid forearm plank */}
+          <line x1="46" y1="114" x2="152" y2="86" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <circle cx="164" cy="82" r="8" fill={personColor} />
+          <polyline points="148,88 152,114 170,114" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="104" cy="98" r="4.5" fill={weightColor}>
+            <animate attributeName="r" values="4;6.5;4" dur="2.2s" repeatCount="indefinite" />
+            <animate attributeName="opacity" values="0.7;1;0.7" dur="2.2s" repeatCount="indefinite" />
+          </circle>
+          <text x="110" y="34" textAnchor="middle" fontSize="9" fill="#475569" fontWeight="600">
+            HOLD STRAIGHT BODY LINE · BRACE CORE
+          </text>
+        </>
+      );
+
+    case 'prone_pull':
+      return (
+        <>
+          <rect x="24" y="116" width="172" height="5" rx="2.5" fill={floorColor} />
+          <line x1="46" y1="112" x2="132" y2="112" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 120 112;-14 120 112;0 120 112"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="120" y1="112" x2="156" y2="104" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <circle cx="168" cy="100" r="8" fill={personColor} />
+            <polyline points="150,104 134,86 116,94" fill="none" stroke={weightColor} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </>
+      );
+
+    case 'hinge':
+      // Romanian Deadlift / Hip Hinge: Hips glide back, flat back hinges forward sliding dumbbells down shins
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <polyline points="110,124 106,96 98,74" fill="none" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 98 74;48 98 74;0 98 74"
+              dur="2.8s"
+              repeatCount="indefinite"
+            />
+            <line x1="98" y1="74" x2="98" y2="38" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <circle cx="98" cy="26" r="8" fill={personColor} />
+            <line x1="100" y1="44" x2="108" y2="76" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <rect x="102" y="74" width="14" height="8" rx="2.5" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'leg_press':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          {/* Angled Back Pad */}
+          <line x1="46" y1="74" x2="72" y2="110" stroke={benchColor} strokeWidth="7" strokeLinecap="round" />
+          <line x1="72" y1="110" x2="104" y2="110" stroke={benchColor} strokeWidth="7" strokeLinecap="round" />
+          <circle cx="56" cy="64" r="8" fill={personColor} />
+          <line x1="60" y1="74" x2="80" y2="104" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          {/* Animated leg extension + sled footplate */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,0;22,-16;0,0"
+              dur="2.6s"
+              repeatCount="indefinite"
+            />
+            <polyline points="80,104 114,78 144,64" fill="none" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="138" y1="46" x2="154" y2="74" stroke={weightColor} strokeWidth="6" strokeLinecap="round" />
+          </g>
+        </>
+      );
+
+    case 'leg_curl':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <rect x="64" y="66" width="10" height="44" rx="3" fill={benchColor} />
+          <rect x="66" y="88" width="44" height="8" rx="3" fill={benchColor} />
+          <circle cx="80" cy="48" r="8" fill={personColor} />
+          <line x1="80" y1="58" x2="84" y2="86" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <line x1="84" y1="86" x2="122" y2="86" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="0 122 86;46 122 86;0 122 86"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="122" y1="86" x2="148" y2="112" stroke={personColor} strokeWidth="5" strokeLinecap="round" />
+            <circle cx="148" cy="112" r="5" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'lunge':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,0;0,18;0,0"
+              dur="2.6s"
+              repeatCount="indefinite"
+            />
+            <circle cx="110" cy="30" r="8" fill={personColor} />
+            <line x1="110" y1="40" x2="110" y2="74" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <circle cx="96" cy="76" r="5" fill={weightColor} />
+            <circle cx="124" cy="76" r="5" fill={weightColor} />
+            {/* Front knee bend & rear leg drop */}
+            <polyline points="110,74 136,88 136,108" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="110,74 82,92 70,108" fill="none" stroke={limbSecondary} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </>
+      );
+
+    case 'calf_raise':
+      return (
+        <>
+          <rect x="74" y="114" width="72" height="12" rx="2" fill={benchColor} />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,0;0,-12;0,0"
+              dur="2s"
+              repeatCount="indefinite"
+            />
+            <circle cx="110" cy="32" r="8" fill={personColor} />
+            <line x1="110" y1="42" x2="110" y2="84" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <line x1="110" y1="84" x2="110" y2="114" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" />
+            <rect x="92" y="46" width="36" height="6" rx="2" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'lat_pulldown':
+    case 'pullup': {
+      const isPullup = motionKey === 'pullup';
+      return (
+        <>
+          <line x1="50" y1="20" x2="170" y2="20" stroke={benchColor} strokeWidth="5" strokeLinecap="round" />
+          {!isPullup && <rect x="86" y="102" width="48" height="8" rx="3" fill={benchColor} />}
+          {isPullup ? (
             <g>
               <animateTransform
                 attributeName="transform"
                 type="translate"
-                values={key === 'lateral_raise' ? '0,12; 0,-8; 0,12' : '0,8; 0,-16; 0,8'}
-                dur="2.5s"
-                repeatCount="indefinite"
-              />
-              <polyline points="60,50 40,42 36,30" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-              <polyline points="60,50 80,42 84,30" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-              <circle cx="36" cy="28" r="4.5" fill="var(--amber)" />
-              <circle cx="84" cy="28" r="4.5" fill="var(--amber)" />
-            </g>
-          </>
-        ) : isPushup ? (
-          <>
-            <g>
-              <animateTransform
-                attributeName="transform"
-                type="translate"
-                values={key === 'plank' ? '0,0; 0,-2; 0,0' : '0,0; 0,12; 0,0'}
+                values="0,16;0,-8;0,16"
                 dur="2.6s"
                 repeatCount="indefinite"
               />
-              <circle cx="32" cy="48" r="5.5" fill="currentColor" opacity="0.9" />
-              <line x1="38" y1="52" x2="90" y2="70" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-              <line x1="42" y1="54" x2="36" y2="82" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+              <polyline points="82,22 88,52 110,56 132,52 138,22" fill="none" stroke={personColor} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="110" cy="44" r="8" fill={personColor} />
+              <line x1="110" y1="54" x2="110" y2="96" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+              <line x1="110" y1="96" x2="104" y2="124" stroke={limbSecondary} strokeWidth="5" strokeLinecap="round" />
             </g>
-          </>
-        ) : isArm ? (
-          <>
-            <circle cx="56" cy="26" r="6" fill="currentColor" opacity="0.9" />
-            <line x1="56" y1="33" x2="56" y2="82" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-            <line x1="56" y1="40" x2="56" y2="56" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-            <g>
-              <animateTransform
-                attributeName="transform"
-                type="rotate"
-                values={key === 'bicep_curl' ? '60 56 56; -40 56 56; 60 56 56' : '-45 56 56; 55 56 56; -45 56 56'}
-                dur="2.2s"
-                repeatCount="indefinite"
-              />
-              <line x1="56" y1="56" x2="78" y2="56" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
-              <circle cx="80" cy="56" r="4.5" fill="var(--amber)" />
-            </g>
-          </>
-        ) : isHinge ? (
-          <>
-            {/* Hip hinge motion */}
-            <line x1="54" y1="58" x2="50" y2="82" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-            <g>
-              <animateTransform attributeName="transform" type="rotate" values="0 54 58; 45 54 58; 0 54 58" dur="2.6s" repeatCount="indefinite" />
-              <line x1="54" y1="58" x2="54" y2="30" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-              <circle cx="54" cy="22" r="5.5" fill="currentColor" opacity="0.9" />
-              <line x1="54" y1="36" x2="66" y2="58" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-              <rect x="62" y="56" width="9" height="9" rx="2" fill="var(--amber)" />
-            </g>
-          </>
-        ) : (
-          <>
-            {/* Default Squat / Lower / Core / Mobility pulse */}
-            <g>
-              <animateTransform
-                attributeName="transform"
-                type="translate"
-                values={key === 'walk' ? '-8,0; 8,0; -8,0' : '0,-4; 0,14; 0,-4'}
-                dur="2.5s"
-                repeatCount="indefinite"
-              />
-              <circle cx="60" cy="26" r="6" fill="currentColor" opacity="0.9" />
-              <line x1="60" y1="33" x2="60" y2="58" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
-              <polyline points="60,58 46,70 48,82" fill="none" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-              <polyline points="60,58 74,70 72,82" fill="none" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="60" cy="40" r="4" fill="var(--amber)" />
-            </g>
-          </>
-        )}
+          ) : (
+            <>
+              <circle cx="110" cy="56" r="8" fill={personColor} />
+              <line x1="110" y1="66" x2="110" y2="102" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+              <polyline points="110,102 140,104 140,126" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              <g>
+                <animateTransform
+                  attributeName="transform"
+                  type="translate"
+                  values="0,-24;0,6;0,-24"
+                  dur="2.4s"
+                  repeatCount="indefinite"
+                />
+                <line x1="76" y1="48" x2="144" y2="48" stroke={weightColor} strokeWidth="5" strokeLinecap="round" />
+                <polyline points="110,68 84,54 84,48" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+                <polyline points="110,68 136,54 136,48" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            </>
+          )}
+        </>
+      );
+    }
+
+    case 'seated_row':
+    case 'band_row':
+    case 'face_pull': {
+      const high = motionKey === 'face_pull';
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="176" y1="26" x2="176" y2="126" stroke={benchColor} strokeWidth="5" strokeLinecap="round" />
+          <circle cx="76" cy="50" r="8" fill={personColor} />
+          <line x1="76" y1="60" x2="76" y2="96" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <polyline points="76,96 110,108 130,124" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="26,0;-4,0;26,0"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="80" y1={high ? '52' : '74'} x2="126" y2={high ? '52' : '74'} stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <rect x="122" y={high ? '46' : '68'} width="12" height="12" rx="3" fill={weightColor} />
+          </g>
+          <line x1="134" y1={high ? '52' : '74'} x2="176" y2={high ? '52' : '74'} stroke={floorColor} strokeWidth="2" strokeDasharray="4 3" />
+        </>
+      );
+    }
+
+    case 'overhead_press':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="110" cy="48" r="8" fill={personColor} />
+          <line x1="110" y1="58" x2="110" y2="92" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <polyline points="96,125 104,92 116,92 124,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,0;0,-26;0,0"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <polyline points="110,62 84,62 84,48" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="110,62 136,62 136,48" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+            <rect x="74" y="42" width="18" height="8" rx="3" fill={weightColor} />
+            <rect x="128" y="42" width="18" height="8" rx="3" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'lateral_raise':
+    case 'cable_fly':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="110" cy="38" r="8" fill={personColor} />
+          <line x1="110" y1="48" x2="110" y2="88" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <polyline points="98,125 106,88 114,88 122,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Left arm */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="68 106 52;0 106 52;68 106 52"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="106" y1="52" x2="66" y2="52" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="64" cy="52" r="5" fill={weightColor} />
+          </g>
+          {/* Right arm */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="-68 114 52;0 114 52;-68 114 52"
+              dur="2.4s"
+              repeatCount="indefinite"
+            />
+            <line x1="114" y1="52" x2="154" y2="52" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="156" cy="52" r="5" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'triceps_pushdown':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <line x1="158" y1="20" x2="158" y2="126" stroke={benchColor} strokeWidth="5" strokeLinecap="round" />
+          <circle cx="96" cy="38" r="8" fill={personColor} />
+          <line x1="96" y1="48" x2="96" y2="88" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <polyline points="86,125 94,88 102,88 108,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Upper arm pinned vertical */}
+          <line x1="100" y1="54" x2="108" y2="74" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+          {/* Forearm hinges down smoothly */}
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="-26 108 74;40 108 74;-26 108 74"
+              dur="2.1s"
+              repeatCount="indefinite"
+            />
+            <line x1="108" y1="74" x2="132" y2="74" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="134" cy="74" r="5" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'bicep_curl':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <circle cx="104" cy="36" r="8" fill={personColor} />
+          <line x1="104" y1="46" x2="104" y2="86" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+          <polyline points="96,125 102,86 108,86 114,125" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="104" y1="52" x2="106" y2="74" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="rotate"
+              values="55 106 74;-55 106 74;55 106 74"
+              dur="2.2s"
+              repeatCount="indefinite"
+            />
+            <line x1="106" y1="74" x2="130" y2="74" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="132" cy="74" r="5.5" fill={weightColor} />
+          </g>
+        </>
+      );
+
+    case 'walk':
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="-10,0;10,0;-10,0"
+              dur="2s"
+              repeatCount="indefinite"
+            />
+            <circle cx="110" cy="34" r="8" fill={personColor} />
+            <line x1="110" y1="44" x2="110" y2="82" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            <polyline points="110,82 126,102 132,124" fill="none" stroke={personColor} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points="110,82 94,104 86,124" fill="none" stroke={limbSecondary} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <line x1="110" y1="52" x2="130" y2="70" stroke={weightColor} strokeWidth="4" strokeLinecap="round" />
+            <line x1="110" y1="52" x2="90" y2="70" stroke={limbSecondary} strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </>
+      );
+
+    case 'mobility':
+      // Cat-Cow spinal flexion & extension on all fours
+      return (
+        <>
+          <rect x="24" y="118" width="172" height="5" rx="2.5" fill={floorColor} />
+          <circle cx="152" cy="76" r="8" fill={personColor} />
+          <line x1="138" y1="80" x2="138" y2="118" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+          <polyline points="72,82 72,116 54,116" fill="none" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M72,82 Q105,64 138,80" fill="none" stroke={personColor} strokeWidth="6" strokeLinecap="round">
+            <animate
+              attributeName="d"
+              values="M72,82 Q105,60 138,80;M72,82 Q105,98 138,80;M72,82 Q105,60 138,80"
+              dur="3.2s"
+              repeatCount="indefinite"
+            />
+          </path>
+        </>
+      );
+
+    case 'squat':
+    default:
+      return (
+        <>
+          <line x1="20" y1="126" x2="200" y2="126" stroke={floorColor} strokeWidth="3" strokeLinecap="round" />
+          <g>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values="0,0;0,24;0,0"
+              dur="2.6s"
+              repeatCount="indefinite"
+            />
+            <circle cx="102" cy="30" r="8" fill={personColor} />
+            <line x1="102" y1="40" x2="98" y2="78" stroke={personColor} strokeWidth="6" strokeLinecap="round" />
+            {/* Counterbalance arm reaching forward */}
+            <line x1="100" y1="46" x2="134" y2="48" stroke={limbSecondary} strokeWidth="4.5" strokeLinecap="round" />
+            <circle cx="102" cy="46" r="4.5" fill={weightColor} />
+            {/* Bent knees + planted feet */}
+            <polyline points="98,78 122,94 114,102" fill="none" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+          {/* Fixed planted lower leg anchor */}
+          <line x1="114" y1="102" x2="112" y2="125" stroke={personColor} strokeWidth="5.5" strokeLinecap="round" />
+        </>
+      );
+  }
+}
+
+export function ExerciseMotionGraphic({
+  motionKey,
+  label,
+}: {
+  motionKey: ExerciseMotionKey;
+  label: string;
+}) {
+  const cue = MOTION_CUES[motionKey] ?? '2s controlled lower · smooth drive';
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
+      <svg
+        viewBox="0 0 220 144"
+        className="h-36 w-full max-w-[260px]"
+        role="img"
+        aria-label={`Animated posture demonstration for ${label}`}
+      >
+        {renderExerciseScene(motionKey)}
       </svg>
+      <span className="mt-1 rounded-full bg-[var(--amber-soft)] px-3 py-0.5 text-[11px] font-medium text-[var(--amber)] text-center">
+        {cue}
+      </span>
     </div>
   );
 }
 
-export function ExerciseDemoButton({
-  exercise,
-}: {
-  exercise: Pick<
-    ExerciseCatalogItem,
-    'name' | 'motionKey' | 'primaryMuscles' | 'instructions' | 'commonErrors' | 'difficulty'
-  >;
-}) {
+export function ExerciseDemoButton({ exercise }: { exercise: ExerciseCatalogItem }) {
   const [open, setOpen] = React.useState(false);
+  const [speaking, setSpeaking] = React.useState(false);
+  const { language, languageOption } = useLanguage();
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = React.useRef<string | null>(null);
+
+  const stopVoiceNote = React.useCallback(() => {
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      } catch {
+        // Ignore
+      }
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
+    setSpeaking(false);
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) stopVoiceNote();
+    return () => stopVoiceNote();
+  }, [open, stopVoiceNote]);
+
+  async function toggleVoiceNote() {
+    if (speaking) {
+      stopVoiceNote();
+      return;
+    }
+
+    const script = `${exercise.name}. Targets ${exercise.primaryMuscles.join(', ')}. ${exercise.instructions} Avoid this mistake: ${exercise.commonErrors}`;
+    setSpeaking(true);
+
+    if (
+      language === 'en' &&
+      typeof Audio !== 'undefined' &&
+      typeof URL.createObjectURL === 'function' &&
+      navigator.onLine !== false
+    ) {
+      try {
+        const res = await fetch('/api/voice/tts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: script.slice(0, 560) }),
+        });
+        if (res.ok && res.status === 200) {
+          const blob = await res.blob();
+          if (blob.size > 200) {
+            const url = URL.createObjectURL(blob);
+            audioUrlRef.current = url;
+            const audio = new Audio(url);
+            audioRef.current = audio;
+            audio.onended = () => setSpeaking(false);
+            audio.onerror = () => setSpeaking(false);
+            await audio.play();
+            return;
+          }
+        }
+      } catch {
+        // Fallback to Web Speech
+      }
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const utter = new SpeechSynthesisUtterance(script);
+        utter.lang = languageOption.speechLocale;
+        utter.onend = () => setSpeaking(false);
+        utter.onerror = () => setSpeaking(false);
+        window.speechSynthesis.speak(utter);
+        return;
+      } catch {
+        // Ignore
+      }
+    }
+    setSpeaking(false);
+  }
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Watch form demo for ${exercise.name}`}
-        className="group flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 pr-2.5 text-left hover:border-[var(--primary)] cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] hover:bg-[var(--primary-soft)] cursor-pointer"
       >
-        <ExerciseMotionGraphic motionKey={exercise.motionKey} size="sm" />
-        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--primary)] group-hover:underline">
-          <PlayCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Demo
-        </span>
+        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Watch form</span>
       </button>
 
-      <NativeDialog open={open} onClose={() => setOpen(false)} title={`${exercise.name} — Form Demo`}>
-        <div className="space-y-4 text-sm">
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-[var(--surface-subtle)] p-4">
-            <ExerciseMotionGraphic motionKey={exercise.motionKey} size="lg" />
-            <div className="flex flex-wrap justify-center gap-1.5">
+      <NativeDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`${exercise.name} — Form Demo`}
+      >
+        <div className="space-y-4">
+          <ExerciseMotionGraphic motionKey={exercise.motionKey} label={exercise.name} />
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <Badge tone="primary">{exercise.primaryMuscles.join(', ')}</Badge>
               <Badge tone="neutral">{exercise.difficulty}</Badge>
-              <Badge tone="amber">Tempo: 2s lower · controlled press/pull</Badge>
             </div>
+
+            <Button
+              type="button"
+              size="sm"
+              variant={speaking ? 'secondary' : 'primary'}
+              onClick={() => void toggleVoiceNote()}
+            >
+              {speaking ? (
+                <>
+                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Stop voice cue</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Listen to form guide</span>
+                </>
+              )}
+            </Button>
           </div>
 
-          <div className="space-y-1.5">
-            <h4 className="font-semibold text-xs uppercase tracking-wide text-[var(--muted)]">
+          <div className="space-y-1">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
               How to perform cleanly
             </h4>
-            <p className="text-sm leading-relaxed">{exercise.instructions}</p>
+            <p className="text-sm text-[var(--text)] leading-relaxed">{exercise.instructions}</p>
           </div>
 
           <div className="rounded-xl bg-[var(--amber-soft)] p-3 text-xs text-[var(--amber)]">

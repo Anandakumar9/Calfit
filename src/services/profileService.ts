@@ -40,6 +40,8 @@ export interface UserPreferencesRecord {
     weight_tracking_enabled: boolean;
     calorie_tracking_enabled: boolean;
     ai_voice_enabled?: boolean;
+    preferred_language?: string;
+    goals_list?: string[];
     db_bench_kg?: number | null;
     db_bench_reps?: number | null;
     health_comfort_tags?: string[];
@@ -289,6 +291,7 @@ export async function saveOnboardingAndTargets(params: {
         privacyPreferences: {
           weight_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
           calorie_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
+          goals_list: values.selectedGoals ?? [values.primaryGoal],
           db_bench_kg: values.dbBenchPerHandKg ?? null,
           db_bench_reps: values.dbBenchReps ?? null,
           health_comfort_tags: values.healthComfortTags ?? [],
@@ -370,6 +373,7 @@ export async function saveOnboardingAndTargets(params: {
     privacy_preferences: {
       weight_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
       calorie_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
+      goals_list: values.selectedGoals ?? [values.primaryGoal],
       db_bench_kg: values.dbBenchPerHandKg ?? null,
       db_bench_reps: values.dbBenchReps ?? null,
       health_comfort_tags: values.healthComfortTags ?? [],
@@ -433,6 +437,8 @@ export async function updatePrivacyToggles(params: {
     weight_tracking_enabled: boolean;
     calorie_tracking_enabled: boolean;
     ai_voice_enabled?: boolean;
+    preferred_language?: string;
+    goals_list?: string[];
     db_bench_kg?: number | null;
     db_bench_reps?: number | null;
     health_comfort_tags?: string[];

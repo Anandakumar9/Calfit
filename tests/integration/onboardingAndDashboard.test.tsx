@@ -15,10 +15,17 @@ describe('End-to-end Milestone 1 onboarding & dashboard persistence', () => {
   it('completes onboarding, confirms targets, and persists dashboard on reload', async () => {
     const { unmount } = render(<App />);
 
-    // 1. Redirects un-onboarded user to Onboarding Step 1
+    // 1. Redirects un-onboarded user to Onboarding Step 1 with Ginni assistant & Language switcher
     expect(await screen.findByRole('heading', { name: /basic details/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/ginni voice-guided onboarding assistant/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/app and ai language/i)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/preferred name/i), { target: { value: 'Asha' } });
+    // Verify Ginni dictation/quick-fill updates multiple fields cleanly
+    fireEvent.change(screen.getByLabelText(/type a quick answer for ginni/i), {
+      target: { value: 'My name is Asha, age 48, 160 cm, 66 kg, non-veg, lose fat and build muscle' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /apply answer to form/i }));
+    expect(await screen.findByText(/filled from voice\/text/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^next$/i }));
 
     // Step 2: Goal

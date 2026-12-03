@@ -2,6 +2,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Leaf, Mic } from 'lucide-react';
 import { BRAND } from '../config/brand';
 import { Button } from '../components/ui/Button';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { RadialRing } from '../components/ui/RadialRing';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,6 +23,7 @@ export function LandingPage() {
           <span className="text-lg font-bold tracking-tight">{BRAND.name}</span>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageSelector compact />
           <Link to="/auth?mode=signin">
             <Button variant="ghost" size="sm">
               Sign in

@@ -285,16 +285,16 @@ export function WorkoutPlanPanel() {
       </Card>
 
       {/* Day 1-7 Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
         {activePlan.days.map((day, idx) => (
           <button
             key={day.dayIndex}
             type="button"
             onClick={() => setSelectedDayIdx(idx)}
-            className={`min-h-[40px] shrink-0 rounded-xl border px-3.5 text-sm font-medium cursor-pointer ${
+            className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
               selectedDayIdx === idx
-                ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+                ? 'bg-[var(--primary)] text-[var(--primary-ink)] shadow-2xs'
+                : 'bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             {day.dayLabel} · {day.sessionType === 'rest' ? 'Rest' : day.sessionType === 'cardio_mobility' ? 'Mobility' : 'Train'}

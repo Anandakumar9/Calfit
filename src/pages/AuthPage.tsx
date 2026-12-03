@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Field, inputBaseClass } from '../components/ui/Field';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
 import { GitHubLogo, GoogleLogo, SlackLogo } from '../components/ui/OAuthIcons';
 
 export function AuthPage() {
@@ -166,16 +167,19 @@ export function AuthPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] flex flex-col justify-center px-4 py-10">
       <div className="mx-auto w-full max-w-md space-y-6">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/" className="inline-flex items-center gap-2 font-bold text-lg">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
               <Leaf className="h-4 w-4" aria-hidden="true" />
             </span>
             <span>{BRAND.name}</span>
           </Link>
-          <Link to="/legal" className="text-xs text-[var(--primary)] underline">
-            Privacy & DPDP Notice
-          </Link>
+          <div className="flex items-center gap-2.5">
+            <LanguageSelector compact />
+            <Link to="/legal" className="text-xs text-[var(--primary)] underline">
+              Privacy & DPDP Notice
+            </Link>
+          </div>
         </div>
 
         <Card className="p-6 space-y-5">

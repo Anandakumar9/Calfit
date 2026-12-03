@@ -256,9 +256,21 @@ export function generateSevenDayMealPlan(params: {
     dayIdx: number,
     fallbackIdx = 0
   ): FoodCatalogItem | null => {
-    const pool = safeFoods.filter(
+    const rawPool = safeFoods.filter(
       (f) => f.mealSlots.includes(slot) && categories.includes(f.category)
     );
+    const pool =
+      params.filter.dietaryPattern === 'omnivore' ||
+      params.filter.dietaryPattern === 'pescatarian' ||
+      params.filter.dietaryPattern === 'eggetarian'
+        ? [...rawPool].sort((a, b) => {
+            // Interleave / prioritize non-veg & egg options ahead of plain plant-only proteins for non-veg users
+            const aNonVeg = !a.dietaryTags.includes('vegetarian') ? 1 : 0;
+            const bNonVeg = !b.dietaryTags.includes('vegetarian') ? 1 : 0;
+            return bNonVeg - aNonVeg;
+          })
+        : rawPool;
+
     if (pool.length === 0) {
       const anySlot = safeFoods.filter((f) => f.mealSlots.includes(slot));
       if (anySlot.length === 0) return null;

@@ -38,7 +38,7 @@ export const onboardingFormSchema = z.object({
   ),
   region: z.string().min(2).max(10).default('IN'),
 
-  // Step 2: Goal
+  // Step 2: Goal (supports combining goals e.g. lose_fat + build_muscle)
   primaryGoal: z.enum([
     'lose_fat',
     'build_muscle',
@@ -47,6 +47,18 @@ export const onboardingFormSchema = z.object({
     'maintain',
     'strength_endurance',
   ]),
+  selectedGoals: z
+    .array(
+      z.enum([
+        'lose_fat',
+        'build_muscle',
+        'recomposition',
+        'general_fitness',
+        'maintain',
+        'strength_endurance',
+      ])
+    )
+    .default(['general_fitness']),
   goalPace: z.enum(['gentle', 'moderate', 'steady']).default('moderate'),
 
   // Step 3: Activity & Routine

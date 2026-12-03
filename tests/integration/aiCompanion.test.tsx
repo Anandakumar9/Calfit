@@ -23,6 +23,13 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     fireEvent.click(await screen.findByRole('button', { name: /confirm & save targets/i }));
     expect(await screen.findByRole('heading', { name: /hello, anand/i })).toBeInTheDocument();
 
+    // Language selector supports English + Indian/global languages
+    const langSelects = screen.getAllByLabelText(/app and ai language/i);
+    expect(langSelects.length).toBeGreaterThan(0);
+    fireEvent.change(langSelects[0], { target: { value: 'te' } });
+    expect((langSelects[0] as HTMLSelectElement).value).toBe('te');
+    fireEvent.change(langSelects[0], { target: { value: 'en' } });
+
     // Open center Ginni AI Avatar
     const aiButtons = screen.getAllByRole('button', { name: /open ginni ai avatar/i });
     fireEvent.click(aiButtons[0]);

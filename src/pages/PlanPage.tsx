@@ -136,34 +136,38 @@ export function PlanPage() {
           </p>
         </div>
 
-        <div className="flex gap-2" role="tablist">
+        <div
+          className="grid w-full sm:w-auto sm:inline-grid grid-cols-2 rounded-2xl border border-[var(--border)] bg-[var(--surface-subtle)] p-1 gap-1"
+          role="tablist"
+          aria-label="Plan sections"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={section === 'meals'}
             onClick={() => setSection('meals')}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 text-sm font-medium cursor-pointer ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
               section === 'meals'
-                ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                : 'border-[var(--border)] text-[var(--muted)]'
+                ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            <Utensils className="h-4 w-4" aria-hidden="true" />
-            7-Day Meal Plan
+            <Utensils className="h-4 w-4 text-[var(--primary)] shrink-0" aria-hidden="true" />
+            <span>7-Day Meals</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={section === 'workouts'}
             onClick={() => setSection('workouts')}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded-xl border px-4 text-sm font-medium cursor-pointer ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-all cursor-pointer ${
               section === 'workouts'
-                ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                : 'border-[var(--border)] text-[var(--muted)]'
+                ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            <Dumbbell className="h-4 w-4" aria-hidden="true" />
-            Workouts (Day-wise)
+            <Dumbbell className="h-4 w-4 text-[var(--primary)] shrink-0" aria-hidden="true" />
+            <span>Workouts</span>
           </button>
         </div>
       </div>
@@ -225,16 +229,16 @@ export function PlanPage() {
           </Card>
 
           {/* Day switcher */}
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
             {activePlan.days.map((day, idx) => (
               <button
                 key={day.dayIndex}
                 type="button"
                 onClick={() => setSelectedDayIdx(idx)}
-                className={`min-h-[40px] shrink-0 rounded-xl border px-3.5 text-sm font-medium cursor-pointer ${
+                className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                   selectedDayIdx === idx
-                    ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+                    ? 'bg-[var(--primary)] text-[var(--primary-ink)] shadow-2xs'
+                    : 'bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--text)]'
                 }`}
               >
                 {day.dayLabel}

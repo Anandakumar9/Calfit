@@ -11,9 +11,12 @@ import {
   User,
 } from 'lucide-react';
 import { BRAND } from '../../config/brand';
+import { useLanguage } from '../../context/LanguageContext';
 import { AiCompanionDialog } from '../ai/AiCompanionDialog';
+import { LanguageSelector } from '../ui/LanguageSelector';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { copy } = useLanguage();
   const [aiOpen, setAiOpen] = React.useState(false);
   const [aiMode, setAiMode] = React.useState<'chat' | 'camera'>('chat');
 
@@ -75,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="mt-3 flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3.5 text-sm font-medium text-[var(--primary-ink)] hover:bg-[var(--primary-hover)] cursor-pointer shadow-xs"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>Talk to Ginni</span>
+          <span>{copy.talkToGinni}</span>
         </button>
       </aside>
 
@@ -88,6 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="font-semibold text-base">{BRAND.name}</span>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageSelector compact />
           <button
             type="button"
             aria-label="Open food camera scanner"
@@ -102,6 +106,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main className="flex-1 md:pl-60 pb-28 md:pb-12">
         <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8">
+          <div className="hidden md:flex justify-end mb-4">
+            <LanguageSelector />
+          </div>
           {children}
         </div>
       </main>
@@ -114,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Open Ginni AI Avatar"
           className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--primary-soft)] cursor-pointer"
         >
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)]">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#38bdf8] via-[#0d9488] to-[#064e3b] text-white shadow-xs">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
           <span>Ask Ginni</span>
@@ -168,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => openCompanion('chat')}
               aria-label="Open Ginni AI Avatar"
-              className="-mt-4 inline-flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)] shadow-lg ring-4 ring-[var(--surface)] cursor-pointer"
+              className="-mt-4 inline-flex h-14 w-14 flex-col items-center justify-center rounded-full bg-gradient-to-br from-[#38bdf8] via-[#0d9488] to-[#064e3b] text-white shadow-lg ring-4 ring-[var(--surface)] cursor-pointer"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
               <span className="text-[9px] font-bold leading-none mt-0.5">Ginni</span>

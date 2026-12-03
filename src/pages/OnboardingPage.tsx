@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Check, Info, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Info, Leaf, ShieldAlert } from 'lucide-react';
+import { BRAND } from '../config/brand';
 import { useAuth } from '../context/AuthContext';
 import {
   calculatePersonalisedTargets,
@@ -25,6 +26,8 @@ import {
 import { Button } from '../components/ui/Button';
 import { Badge, Card } from '../components/ui/Card';
 import { Field, inputBaseClass } from '../components/ui/Field';
+import { LanguageSelector } from '../components/ui/LanguageSelector';
+import { GinniOnboardingAssistant } from '../components/onboarding/GinniOnboardingAssistant';
 
 const TOTAL_STEPS = 7;
 
@@ -87,6 +90,7 @@ const DEFAULT_VALUES: OnboardingFormValues = {
   goalWeightKg: null,
   region: 'IN',
   primaryGoal: 'general_fitness',
+  selectedGoals: ['general_fitness'],
   goalPace: 'moderate',
   activityLevel: 'moderate',
   typicalSteps: null,
@@ -168,6 +172,9 @@ export function OnboardingPage() {
           goalWeightKg: p.goalWeightKg,
           region: p.region,
           primaryGoal: p.primaryGoal,
+          selectedGoals: (pr?.privacyPreferences?.goals_list as OnboardingFormValues['selectedGoals']) ?? [
+            p.primaryGoal,
+          ],
           goalPace: p.goalPace,
           activityLevel: p.activityLevel,
           typicalSteps: p.typicalSteps,
@@ -327,8 +334,28 @@ export function OnboardingPage() {
   const ftIn = cmToFtIn(values.heightCm || 170);
 
   return (
-    <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] px-4 py-8">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)] px-4 py-6 sm:py-8">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="inline-flex items-center gap-2 font-bold text-base">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
+              <Leaf className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span>{BRAND.name}</span>
+          </div>
+          <LanguageSelector compact />
+        </div>
+
+        {/* Ginni Voice-Guided Onboarding Assistant */}
+        <GinniOnboardingAssistant
+          step={step}
+          values={values}
+          onApplyPatch={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
+          onNextStep={() => {
+            if (step < TOTAL_STEPS) moveToStep(step + 1);
+          }}
+        />
+
         {/* Progress Indicator */}
         <nav aria-label="Onboarding progress" className="space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-[var(--muted)]">
@@ -565,27 +592,43 @@ export function OnboardingPage() {
                 <div className="space-y-5">
                   <fieldset className="space-y-2.5">
                     <legend className="text-sm font-medium text-[var(--text)]">
-                      Choose one primary goal
+                      Choose one or more goals (e.g., Lose fat + Build muscle together)
                     </legend>
                     <div className="grid gap-2.5 sm:grid-cols-2">
                       {[
                         { id: 'lose_fat', title: 'Lose fat gradually', desc: 'Modest 10–15% deficit with muscle support' },
-                        { id: 'build_muscle', title: 'Build muscle', desc: 'Small 5–10% surplus + resistance focus' },
-                        { id: 'recomposition', title: 'Body recomposition', desc: 'Stay near maintenance while gaining strength' },
+                        { id: 'build_muscle', title: 'Build muscle', desc: 'Strength focus + optimal protein intake' },
+                        { id: 'recomposition', title: 'Body recomposition', desc: 'Lose fat & gain lean muscle at once' },
                         { id: 'general_fitness', title: 'Improve general fitness', desc: 'Balanced energy, hydration, and movement' },
                         { id: 'maintain', title: 'Maintain current weight', desc: 'Consistent nutrition & steady habits' },
                         { id: 'strength_endurance', title: 'Strength or endurance', desc: 'Fuel performance and recovery well' },
                       ].map((g) => {
-                        const selected = values.primaryGoal === g.id;
+                        const goals = values.selectedGoals ?? [values.primaryGoal];
+                        const selected = goals.includes(g.id as OnboardingFormValues['primaryGoal']);
                         return (
                           <button
                             key={g.id}
                             type="button"
                             onClick={() =>
-                              setValues((p) => ({
-                                ...p,
-                                primaryGoal: g.id as OnboardingFormValues['primaryGoal'],
-                              }))
+                              setValues((p) => {
+                                const current = p.selectedGoals ?? [p.primaryGoal];
+                                const targetId = g.id as OnboardingFormValues['primaryGoal'];
+                                const nextList = current.includes(targetId)
+                                  ? current.length > 1
+                                    ? current.filter((x) => x !== targetId)
+                                    : current
+                                  : [...current, targetId];
+                                // If both lose_fat & build_muscle are picked, automatically compute as recomposition!
+                                const resolvedPrimary: OnboardingFormValues['primaryGoal'] =
+                                  nextList.includes('lose_fat') && nextList.includes('build_muscle')
+                                    ? 'recomposition'
+                                    : nextList[0];
+                                return {
+                                  ...p,
+                                  selectedGoals: nextList,
+                                  primaryGoal: resolvedPrimary,
+                                };
+                              })
                             }
                             className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
                               selected
@@ -599,6 +642,12 @@ export function OnboardingPage() {
                         );
                       })}
                     </div>
+                    {(values.selectedGoals ?? []).includes('lose_fat') &&
+                      (values.selectedGoals ?? []).includes('build_muscle') && (
+                        <p className="text-xs font-medium text-[var(--primary)]">
+                          Combined goal detected: Calfit will tune your plan for Body Recomposition (high protein + steady fat loss & strength).
+                        </p>
+                      )}
                   </fieldset>
 
                   {(values.primaryGoal === 'lose_fat' || values.primaryGoal === 'build_muscle') && (
@@ -836,11 +885,11 @@ export function OnboardingPage() {
                         }
                         className={inputBaseClass}
                       >
-                        <option value="omnivore">Omnivore (all foods)</option>
-                        <option value="vegetarian">Vegetarian</option>
-                        <option value="eggetarian">Eggetarian</option>
-                        <option value="pescatarian">Pescatarian</option>
-                        <option value="vegan">Vegan</option>
+                        <option value="omnivore">Non-Veg (Chicken, Fish, Eggs & Veg)</option>
+                        <option value="vegetarian">Vegetarian / Lacto-Veg (Dairy OK)</option>
+                        <option value="eggetarian">Eggetarian (Veg + Eggs)</option>
+                        <option value="pescatarian">Pescatarian (Veg + Fish / Seafood)</option>
+                        <option value="vegan">Vegan (100% Plant-Only, No Dairy)</option>
                         <option value="other">Other</option>
                       </select>
                     </Field>

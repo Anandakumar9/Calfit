@@ -20,6 +20,7 @@ export const aiCoachRequestSchema = z.object({
     healthComfortTags: z.array(z.string()).max(10).optional(),
     movementLimitations: z.array(z.string()).max(10).optional(),
     safetyFlags: z.record(z.string(), z.boolean()).optional(),
+    language: z.enum(['en', 'hi', 'te', 'ta', 'kn', 'mr', 'bn']).optional(),
     strengthBenchmark: z
       .object({
         dbBenchKg: z.number().optional(),

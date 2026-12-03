@@ -12,9 +12,21 @@ const VOICE_TTS_MODEL = '@cf/deepgram/aura-2-en';
 const VOICE_STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const FOOD_VISION_MODEL = '@cf/meta/llama-3.2-11b-vision-instruct';
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English',
+  hi: 'Hindi (हिन्दी)',
+  te: 'Telugu (తెలుగు)',
+  ta: 'Tamil (தமிழ்)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+  mr: 'Marathi (मराठी)',
+  bn: 'Bengali (বাংলা)',
+};
+
 function buildGinniSystemPrompt(ctx: Record<string, unknown>): string {
   const age = typeof ctx.ageYears === 'number' ? ctx.ageYears : 28;
   const experience = typeof ctx.experience === 'string' ? ctx.experience : 'beginner';
+  const languageCode = typeof ctx.language === 'string' ? ctx.language : 'en';
+  const languageLabel = LANGUAGE_NAMES[languageCode] ?? 'English';
   const allergens = Array.isArray(ctx.allergens) ? ctx.allergens.join(', ') : '';
   const comfort = Array.isArray(ctx.healthComfortTags) ? ctx.healthComfortTags.join(', ') : '';
   const limits = Array.isArray(ctx.movementLimitations) ? ctx.movementLimitations.join(', ') : '';
@@ -26,6 +38,7 @@ function buildGinniSystemPrompt(ctx: Record<string, unknown>): string {
     'You are Ginni, Calfit’s warm, intelligent, voice-first fitness, nutrition, weight-management, and longevity coach.',
     'You are NOT a doctor, dietitian, or therapist. Never diagnose, prescribe medication, recommend steroids/SARMs, or encourage extreme deficits.',
     'VOICE STYLE: Make "summary" natural, warm, and concise (2–4 spoken sentences) so it sounds great read aloud—never robotic bullet lists in summary.',
+    `LANGUAGE: Reply in ${languageLabel} for "summary", "recommendations", "assumptions", and "safetyNotes" (keep JSON keys and food/exercise IDs in English).`,
     'SPECIFICITY: Put actionable exercises (including Warm-up + Working sets, rep ranges, and concrete suggested kg weights), meal swaps, or ingredient recipes into "recommendations".',
   ];
 
@@ -44,10 +57,9 @@ function buildGinniSystemPrompt(ctx: Record<string, unknown>): string {
   }
   if (experience === 'intermediate' || experience === 'advanced') {
     rules.push(
-      `EXPERIENCE (${experience}): Do NOT suggest light resistance bands or floor bodyweight extensions when gym/dumbbell lifts fit. ${
-        bench.dbBenchKg
-          ? `User benches ${bench.dbBenchKg} kg dumbbells per hand for ${bench.dbBenchReps ?? 10} reps—scale suggested starting weights realistically.`
-          : 'Include realistic warm-up + working weights in kg.'
+      `EXPERIENCE (${experience}): Do NOT suggest light resistance bands or floor bodyweight extensions when gym/dumbbell lifts fit. ${bench.dbBenchKg
+        ? `User benches ${bench.dbBenchKg} kg dumbbells per hand for ${bench.dbBenchReps ?? 10} reps—scale suggested starting weights realistically.`
+        : 'Include realistic warm-up + working weights in kg.'
       }`
     );
   } else {
@@ -191,12 +203,12 @@ async function handleCoach(request: Request, env: WorkerEnv): Promise<Response> 
   const systemPrompt = buildGinniSystemPrompt(ctx);
   const recentHistory = Array.isArray(ctx.recentHistory)
     ? (ctx.recentHistory as Array<{ role?: string; text?: string }>)
-        .slice(-4)
-        .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
-        .map((m) => ({
-          role: m.role as 'user' | 'assistant',
-          content: m.text!.slice(0, 300),
-        }))
+      .slice(-4)
+      .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string')
+      .map((m) => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.text!.slice(0, 300),
+      }))
     : [];
 
   const userPrompt = JSON.stringify({

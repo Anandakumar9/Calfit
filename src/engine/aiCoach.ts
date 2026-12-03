@@ -38,6 +38,7 @@ export function buildPrivacyMinimizedCoachContext(params: {
   healthComfortTags?: string[];
   movementLimitations?: string[];
   safetyFlags?: Record<string, boolean>;
+  language?: 'en' | 'hi' | 'te' | 'ta' | 'kn' | 'mr' | 'bn';
   strengthBenchmark?: { dbBenchKg?: number; dbBenchReps?: number };
   dailySummary?: AiCoachRequest['anonymizedContext']['dailySummary'];
   recentHistory?: AiCoachRequest['anonymizedContext']['recentHistory'];
@@ -56,6 +57,7 @@ export function buildPrivacyMinimizedCoachContext(params: {
     healthComfortTags: params.healthComfortTags,
     movementLimitations: params.movementLimitations,
     safetyFlags: params.safetyFlags,
+    language: params.language,
     strengthBenchmark: params.strengthBenchmark,
     dailySummary: params.dailySummary,
     recentHistory: params.recentHistory,

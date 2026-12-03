@@ -26,10 +26,12 @@ import { buildMealIdeaFromPrompt, type IngredientRecipeIdea } from '../../engine
 import { getLocalDateKey } from '../../engine/trackers';
 import { sanitizePlainText } from '../../utils/sanitize';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { fetchUserBundle, updatePrivacyToggles } from '../../services/profileService';
 import { fetchTrackerBundle } from '../../services/trackerService';
 import { addMealLog, fetchFoodBundle } from '../../services/foodService';
 import { fetchWorkoutBundle } from '../../services/workoutService';
+import { GinniOceanOrb } from './GinniOceanOrb';
 import { NativeDialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Card';
@@ -66,6 +68,7 @@ export function AiCompanionDialog({
   initialMode?: 'chat' | 'camera';
 }) {
   const { user, isDemo } = useAuth();
+  const { language, languageOption, copy } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
@@ -98,7 +101,7 @@ export function AiCompanionDialog({
   const declaredAllergens = bundle?.preferences?.allergens ?? [];
   const savedVoiceEnabled = bundle?.preferences?.privacyPreferences?.ai_voice_enabled !== false;
 
-  const greetingText = `Hi ${displayName}, what's going on? How are you? I'm Ginni—ask me anything about your workouts, starting weights, meals, vitamins, or health goals.`;
+  const greetingText = `${copy.ginniGreetingPrefix} ${displayName}, what's going on? How are you? I'm Ginni—ask me anything about your workouts, starting weights, meals, vitamins, or health goals.`;
 
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [inputText, setInputText] = React.useState('');
@@ -137,8 +140,13 @@ export function AiCompanionDialog({
     stopSpeaking();
     setVoiceState('speaking');
 
-    // Try Cloudflare Workers AI natural voice (Deepgram Aura-2) first when online
-    if (typeof Audio !== 'undefined' && typeof URL.createObjectURL === 'function' && navigator.onLine !== false) {
+    // For English, try Cloudflare Workers AI natural voice (Deepgram Aura-2) first when online
+    if (
+      language === 'en' &&
+      typeof Audio !== 'undefined' &&
+      typeof URL.createObjectURL === 'function' &&
+      navigator.onLine !== false
+    ) {
       try {
         const res = await fetch('/api/voice/tts', {
           method: 'POST',
@@ -163,11 +171,12 @@ export function AiCompanionDialog({
       }
     }
 
-    // Offline / local fallback via browser Web Speech
+    // Multilingual or offline fallback via browser Web Speech
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = languageOption.speechLocale;
         utter.rate = 1;
         utter.onend = () => setVoiceState('idle');
         utter.onerror = () => setVoiceState('idle');
@@ -268,7 +277,7 @@ export function AiCompanionDialog({
     if (!Rec) return;
 
     const rec = new Rec();
-    rec.lang = 'en-IN';
+    rec.lang = languageOption.speechLocale;
     rec.interimResults = false;
     rec.maxAlternatives = 1;
     rec.onresult = (event) => {
@@ -368,6 +377,7 @@ export function AiCompanionDialog({
       healthComfortTags: bundle?.preferences?.privacyPreferences?.health_comfort_tags ?? [],
       movementLimitations: bundle?.preferences?.movementLimitations ?? [],
       safetyFlags: bundle?.profile?.safetyFlags,
+      language,
       strengthBenchmark:
         topBench
           ? { dbBenchKg: topBench.weightKg, dbBenchReps: topBench.reps }
@@ -564,14 +574,6 @@ export function AiCompanionDialog({
   }
 
   const latestAssistantMsg = [...messages].reverse().find((m) => m.role === 'assistant');
-  const orbClass =
-    voiceState === 'listening'
-      ? 'ginni-orb-listening bg-gradient-to-br from-[#34d399] via-[#1b725b] to-[#0f3d31]'
-      : voiceState === 'speaking'
-        ? 'ginni-orb-speaking bg-gradient-to-br from-[#4fb596] via-[#1b725b] to-[#114235]'
-        : voiceState === 'thinking'
-          ? 'animate-pulse bg-gradient-to-br from-[#e6a85c] via-[#1b725b] to-[#134e3e]'
-          : 'ginni-orb-idle bg-gradient-to-br from-[#2d9377] via-[#1b725b] to-[#113d31]';
 
   const voiceStatusLabel =
     voiceState === 'listening'
@@ -634,25 +636,14 @@ export function AiCompanionDialog({
           onChange={handleFoodCameraCapture}
         />
 
-        {/* Primary ChatGPT-Style Voice Orb Stage */}
+        {/* Primary 3D Ocean-Wave Voice Orb Stage */}
         {!showTranscript && (
           <div className="flex flex-col items-center justify-center rounded-3xl bg-[var(--surface-subtle)] px-5 py-7 text-center space-y-5">
-            <button
-              type="button"
+            <GinniOceanOrb
+              state={voiceState}
               onClick={startVoiceInput}
-              aria-label={voiceState === 'listening' ? 'Stop listening' : 'Talk to Ginni'}
-              className={`relative flex h-36 w-36 items-center justify-center rounded-full text-white transition-all cursor-pointer ${orbClass}`}
-            >
-              <span className="text-sm font-bold tracking-widest uppercase">
-                {voiceState === 'listening'
-                  ? 'Listening'
-                  : voiceState === 'thinking'
-                    ? 'Thinking'
-                    : voiceState === 'speaking'
-                      ? 'Speaking'
-                      : 'GINNI'}
-              </span>
-            </button>
+              ariaLabel={voiceState === 'listening' ? 'Stop listening' : 'Talk to Ginni'}
+            />
 
             <div className="space-y-2 max-w-md">
               <p className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
