@@ -1,11 +1,13 @@
-import type { ExerciseCatalogItem } from '../data/exercises';
+import type { BodyRegion, ExerciseCatalogItem, ExerciseMotionKey } from '../data/exercises';
 import { filterEligibleExercises, type EligibilityContext } from './exerciseEligibility';
 
 export interface PlannedExerciseDose {
   exerciseId: string;
   name: string;
   muscleGroupCategory: ExerciseCatalogItem['muscleGroupCategory'];
+  bodyRegion?: BodyRegion;
   pattern: ExerciseCatalogItem['pattern'];
+  motionKey?: ExerciseMotionKey;
   sets: number;
   repRange: string;
   targetEffort: string;
@@ -46,17 +48,95 @@ export interface PlannerInput extends EligibilityContext {
   rotationSeed?: number;
 }
 
+function scoreExerciseForUser(
+  ex: ExerciseCatalogItem,
+  experience: PlannerInput['trainingExperience'],
+  equipment: string[]
+): number {
+  const hasGymGear = equipment.some((eq) =>
+    ['full_gym', 'dumbbells', 'barbell_plates', 'bench', 'pullup_bar'].includes(eq)
+  );
+  const isExperienced = experience === 'intermediate' || experience === 'advanced';
+  let score = 0;
+
+  if (hasGymGear) {
+    // Prefer loaded gym / dumbbell / cable equipment over bodyweight or resistance bands
+    if (!ex.isBodyweightOnly) score += 20;
+    if (ex.equipmentRequired.includes('full_gym') || ex.equipmentRequired.includes('dumbbells')) {
+      score += 10;
+    }
+    if (
+      ex.equipmentRequired.length === 1 &&
+      (ex.equipmentRequired[0] === 'resistance_bands' || ex.equipmentRequired[0] === 'bodyweight')
+    ) {
+      score -= 15;
+    }
+  }
+
+  if (isExperienced) {
+    if (ex.difficulty === 'intermediate' || ex.difficulty === 'advanced') score += 12;
+  } else {
+    if (ex.beginnerSuitable) score += 8;
+  }
+
+  return score;
+}
+
 function pickByPattern(
   pool: ExerciseCatalogItem[],
   patterns: ExerciseCatalogItem['pattern'][],
   seed: number,
-  usedIds: Set<string>
+  usedIds: Set<string>,
+  experience: PlannerInput['trainingExperience'],
+  equipment: string[]
 ): ExerciseCatalogItem | null {
   const candidates = pool.filter((e) => patterns.includes(e.pattern) && !usedIds.has(e.id));
   if (candidates.length === 0) return null;
-  const chosen = candidates[seed % candidates.length];
+
+  // Sort strictly by suitability score (highest first), using seed only among top-tier ties
+  const ranked = [...candidates].sort(
+    (a, b) => scoreExerciseForUser(b, experience, equipment) - scoreExerciseForUser(a, experience, equipment)
+  );
+  const topScore = scoreExerciseForUser(ranked[0], experience, equipment);
+  const topTier = ranked.filter((e) => scoreExerciseForUser(e, experience, equipment) >= topScore - 2);
+  const chosen = topTier[seed % topTier.length];
   usedIds.add(chosen.id);
   return chosen;
+}
+
+/**
+ * Returns swap candidates strictly filtered to the same body region (e.g. upper stays upper, lower stays lower),
+ * sorted with exact matching movement pattern first unless showAll is explicitly enabled.
+ */
+export function getSwapCandidates(
+  eligible: ExerciseCatalogItem[],
+  current: { exerciseId: string; pattern: string; muscleGroupCategory: string; bodyRegion?: BodyRegion },
+  showAll = false
+): ExerciseCatalogItem[] {
+  const currentCatalog = eligible.find((e) => e.id === current.exerciseId);
+  const targetRegion: BodyRegion =
+    current.bodyRegion ??
+    currentCatalog?.bodyRegion ??
+    (current.muscleGroupCategory === 'legs'
+      ? 'lower'
+      : current.muscleGroupCategory === 'push' || current.muscleGroupCategory === 'pull'
+        ? 'upper'
+        : current.muscleGroupCategory === 'core'
+          ? 'core'
+          : 'cardio_mobility');
+
+  const filtered = eligible.filter((e) => {
+    if (e.id === current.exerciseId) return false;
+    if (showAll) return true;
+    return e.bodyRegion === targetRegion;
+  });
+
+  return filtered.sort((a, b) => {
+    const aSamePattern = a.pattern === current.pattern ? 1 : 0;
+    const bSamePattern = b.pattern === current.pattern ? 1 : 0;
+    if (aSamePattern !== bSamePattern) return bSamePattern - aSamePattern;
+    return Number(Boolean(a.isBodyweightOnly)) - Number(Boolean(b.isBodyweightOnly));
+  });
 }
 
 function buildDose(
@@ -69,7 +149,9 @@ function buildDose(
       exerciseId: ex.id,
       name: ex.name,
       muscleGroupCategory: ex.muscleGroupCategory,
+      bodyRegion: ex.bodyRegion,
       pattern: ex.pattern,
+      motionKey: ex.motionKey,
       sets: 1,
       repRange: '15–25 min',
       targetEffort: 'Easy conversational pace',
@@ -93,7 +175,9 @@ function buildDose(
     exerciseId: ex.id,
     name: ex.name,
     muscleGroupCategory: ex.muscleGroupCategory,
+    bodyRegion: ex.bodyRegion,
     pattern: ex.pattern,
+    motionKey: ex.motionKey,
     sets,
     repRange,
     targetEffort,
@@ -179,25 +263,25 @@ export function generateWeeklyWorkoutPlan(input: PlannerInput): WeeklyWorkoutPla
       const isLower = isUpperLower && resCount % 2 === 1;
 
       if (isUpper) {
-        const p1 = pickByPattern(eligible, ['push'], seed + resCount, usedIds);
-        const l1 = pickByPattern(eligible, ['pull'], seed + resCount, usedIds);
-        const p2 = pickByPattern(eligible, ['push'], seed + resCount + 1, usedIds);
-        const l2 = pickByPattern(eligible, ['pull'], seed + resCount + 1, usedIds);
-        const c1 = pickByPattern(eligible, ['core'], seed + resCount, usedIds);
+        const p1 = pickByPattern(eligible, ['push'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const l1 = pickByPattern(eligible, ['pull'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const p2 = pickByPattern(eligible, ['push'], seed + resCount + 1, usedIds, input.trainingExperience, input.equipment);
+        const l2 = pickByPattern(eligible, ['pull'], seed + resCount + 1, usedIds, input.trainingExperience, input.equipment);
+        const c1 = pickByPattern(eligible, ['core'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
         [p1, l1, p2, l2, c1].forEach((x) => x && sessionExercises.push(x));
       } else if (isLower) {
-        const s1 = pickByPattern(eligible, ['squat'], seed + resCount, usedIds);
-        const h1 = pickByPattern(eligible, ['hinge'], seed + resCount, usedIds);
-        const lu = pickByPattern(eligible, ['lunge', 'squat'], seed + resCount + 1, usedIds);
-        const c1 = pickByPattern(eligible, ['core'], seed + resCount + 1, usedIds);
+        const s1 = pickByPattern(eligible, ['squat'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const h1 = pickByPattern(eligible, ['hinge'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const lu = pickByPattern(eligible, ['lunge', 'squat'], seed + resCount + 1, usedIds, input.trainingExperience, input.equipment);
+        const c1 = pickByPattern(eligible, ['core'], seed + resCount + 1, usedIds, input.trainingExperience, input.equipment);
         [s1, h1, lu, c1].forEach((x) => x && sessionExercises.push(x));
       } else {
         // Full-body session covering balanced movement patterns
-        const sq = pickByPattern(eligible, ['squat', 'lunge'], seed + resCount, usedIds);
-        const pu = pickByPattern(eligible, ['push'], seed + resCount, usedIds);
-        const hg = pickByPattern(eligible, ['hinge'], seed + resCount, usedIds);
-        const pl = pickByPattern(eligible, ['pull'], seed + resCount, usedIds);
-        const cr = pickByPattern(eligible, ['core'], seed + resCount, usedIds);
+        const sq = pickByPattern(eligible, ['squat', 'lunge'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const pu = pickByPattern(eligible, ['push'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const hg = pickByPattern(eligible, ['hinge'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const pl = pickByPattern(eligible, ['pull'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
+        const cr = pickByPattern(eligible, ['core'], seed + resCount, usedIds, input.trainingExperience, input.equipment);
         [sq, pu, hg, pl, cr].forEach((x) => x && sessionExercises.push(x));
       }
 

@@ -2,8 +2,14 @@ import * as React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Check, Dumbbell, HelpCircle, Play, RefreshCw, ShieldAlert } from 'lucide-react';
+import { EXERCISE_CATALOG } from '../../data/exercises';
 import { filterEligibleExercises } from '../../engine/exerciseEligibility';
-import { generateWeeklyWorkoutPlan, type WeeklyWorkoutPlan } from '../../engine/workoutPlanner';
+import {
+  generateWeeklyWorkoutPlan,
+  getSwapCandidates,
+  type WeeklyWorkoutPlan,
+} from '../../engine/workoutPlanner';
+import { recommendStartingWeights } from '../../engine/weightRecommender';
 import { adaptTodayWorkout } from '../../engine/readiness';
 import { buildExplanationPanel } from '../../engine/recommendationExplanation';
 import { getLocalDateKey } from '../../engine/trackers';
@@ -16,6 +22,7 @@ import {
   saveActiveWorkoutDraft,
   saveWorkoutPlan,
 } from '../../services/workoutService';
+import { ExerciseDemoButton } from './ExerciseMotionDemo';
 import { Badge, Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { NativeDialog } from '../ui/Dialog';
@@ -29,6 +36,7 @@ export function WorkoutPlanPanel() {
   const [soreMuscles, setSoreMuscles] = React.useState<string[]>([]);
   const [sharpPain, setSharpPain] = React.useState(false);
   const [swapExerciseIdx, setSwapExerciseIdx] = React.useState<number | null>(null);
+  const [showAllSwaps, setShowAllSwaps] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
   const { data: userBundle } = useQuery({
@@ -151,20 +159,67 @@ export function WorkoutPlanPanel() {
     await queryClient.invalidateQueries({ queryKey: ['workoutBundle', user.id, isDemo] });
   }
 
+  // Derive recent DB chest press benchmark from logged history or profile preference
+  const dbBenchBenchmark = React.useMemo(() => {
+    const chestLogs = (workoutBundle?.workoutLogs ?? [])
+      .flatMap((l) => l.exercisesData)
+      .filter((ex) => ex.exerciseId === 'ex_db_floor_press' || ex.exerciseName.toLowerCase().includes('dumbbell bench'))
+      .flatMap((ex) => ex.sets.filter((s) => s.completed && s.weightKg > 0));
+    if (chestLogs.length > 0) {
+      const top = chestLogs.reduce((best, s) => (s.weightKg > best.weightKg ? s : best), chestLogs[0]);
+      return { kg: top.weightKg, reps: top.reps };
+    }
+    const benchPref = preferences?.privacyPreferences?.db_bench_kg;
+    const benchRepsPref = preferences?.privacyPreferences?.db_bench_reps;
+    if (typeof benchPref === 'number' && benchPref > 0) {
+      return { kg: benchPref, reps: typeof benchRepsPref === 'number' ? benchRepsPref : 12 };
+    }
+    return null;
+  }, [workoutBundle?.workoutLogs, preferences?.privacyPreferences]);
+
+  function getWeightRec(exerciseId: string) {
+    const exItem = EXERCISE_CATALOG.find((e) => e.id === exerciseId);
+    if (!exItem || !profile) return null;
+    const pastSets = (workoutBundle?.workoutLogs ?? [])
+      .flatMap((l) => l.exercisesData)
+      .filter((e) => e.exerciseId === exerciseId)
+      .map((e) => e.sets)[0];
+
+    return recommendStartingWeights({
+      exercise: exItem,
+      trainingExperience: profile.trainingExperience,
+      bodyWeightKg: profile.currentWeightKg,
+      ageYears: profile.ageYears,
+      dbBenchPerHandKg: dbBenchBenchmark?.kg ?? null,
+      dbBenchReps: dbBenchBenchmark?.reps ?? null,
+      lastLoggedSets: pastSets,
+      isConservativeComfort: Boolean(profile.safetyFlags?.medicalRestriction || profile.safetyFlags?.healthConditionOrMedication),
+    });
+  }
+
   function prepareSessionAndStart() {
     if (!user || !readinessRec) return;
     saveActiveWorkoutDraft(user.id, {
       sessionTitle: readinessRec.adaptedDay.title,
-      exercises: readinessRec.adaptedDay.exercises.map((ex) => ({
-        exerciseId: ex.exerciseId,
-        exerciseName: ex.name,
-        repRange: ex.repRange,
-        sets: Array.from({ length: ex.sets }, () => ({
-          reps: 10,
-          weightKg: 0,
-          completed: false,
-        })),
-      })),
+      exercises: readinessRec.adaptedDay.exercises.map((ex) => {
+        const wRec = getWeightRec(ex.exerciseId);
+        return {
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.name,
+          repRange: ex.repRange,
+          sets: wRec && wRec.suggestedSets.length > 0
+            ? wRec.suggestedSets.map((s) => ({
+                reps: s.reps,
+                weightKg: s.weightKg,
+                completed: false,
+              }))
+            : Array.from({ length: ex.sets }, () => ({
+                reps: 10,
+                weightKg: 0,
+                completed: false,
+              })),
+        };
+      }),
       startedAtMs: Date.now(),
     });
     void recordWorkoutRecommendationEvent({
@@ -361,59 +416,107 @@ export function WorkoutPlanPanel() {
                 Enjoy your recovery day—light hydration, nourishment, and sleep support steady progress.
               </p>
             ) : (
-              <ul className="space-y-2.5">
-                {readinessRec.adaptedDay.exercises.map((ex, idx) => (
-                  <li
-                    key={`${ex.exerciseId}-${idx}`}
-                    className="rounded-xl border border-[var(--border)] p-3.5 space-y-1.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-semibold text-sm">{ex.name}</div>
-                        <div className="text-xs text-[var(--muted)] tabular-nums">
-                          {ex.sets} sets × {ex.repRange} · {ex.targetEffort}
-                          {ex.restSeconds > 0 ? ` · Rest ${ex.restSeconds}s` : ''}
+              <ul className="space-y-3">
+                {readinessRec.adaptedDay.exercises.map((ex, idx) => {
+                  const exCatalog = EXERCISE_CATALOG.find((e) => e.id === ex.exerciseId);
+                  const wRec = getWeightRec(ex.exerciseId);
+                  return (
+                    <li
+                      key={`${ex.exerciseId}-${idx}`}
+                      className="rounded-xl border border-[var(--border)] p-3.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex items-start gap-3">
+                          {exCatalog && <ExerciseDemoButton exercise={exCatalog} />}
+                          <div>
+                            <div className="font-semibold text-sm">{ex.name}</div>
+                            <div className="text-xs text-[var(--muted)] tabular-nums">
+                              {ex.sets} sets × {ex.repRange} · {ex.targetEffort}
+                              {ex.restSeconds > 0 ? ` · Rest ${ex.restSeconds}s` : ''}
+                            </div>
+                            {wRec && wRec.workingWeightKg > 0 && (
+                              <div className="text-xs font-medium text-[var(--primary)] mt-1 tabular-nums">
+                                Suggested loads ({wRec.unitNote}):{' '}
+                                {wRec.suggestedSets
+                                  .map((s) => `${s.kind === 'Warm-up' ? 'Warm-up ' : 'S' + s.setNumber + ': '}${s.weightKg}kg×${s.reps}`)
+                                  .join(' · ')}
+                              </div>
+                            )}
+                          </div>
                         </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            setShowAllSwaps(false);
+                            setSwapExerciseIdx(idx);
+                          }}
+                        >
+                          Swap
+                        </Button>
                       </div>
-                      <Button size="sm" variant="ghost" onClick={() => setSwapExerciseIdx(idx)}>
-                        Swap
-                      </Button>
-                    </div>
-                    <p className="text-xs text-[var(--muted)]">{ex.instructions}</p>
-                  </li>
-                ))}
+                      <p className="text-xs text-[var(--muted)]">{ex.instructions}</p>
+                      {wRec && wRec.workingWeightKg > 0 && (
+                        <p className="text-[11px] text-[var(--muted)]">{wRec.rationale}</p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>
         </div>
       )}
 
-      {/* Swap Exercise Dialog (eligible alternatives only) */}
+      {/* Swap Exercise Dialog (same body region / movement pattern first) */}
       <NativeDialog
         open={swapExerciseIdx !== null}
         onClose={() => setSwapExerciseIdx(null)}
         title="Choose an eligible alternative"
       >
-        <div className="space-y-2 text-sm">
-          <p className="text-xs text-[var(--muted)]">
-            Filtered by your equipment ({(preferences?.equipment ?? ['bodyweight']).join(', ')}) and movement comfort.
-          </p>
-          <ul className="divide-y divide-[var(--border)]">
-            {eligible.map((ex) => (
-              <li key={ex.id} className="flex items-center justify-between gap-2 py-2.5">
-                <div>
-                  <div className="font-medium">{ex.name}</div>
-                  <div className="text-xs text-[var(--muted)]">
-                    {ex.primaryMuscles.join(', ')} · {ex.difficulty}
-                  </div>
-                </div>
-                <Button size="sm" variant="secondary" onClick={() => handleSwapExercise(ex.id)}>
-                  Select
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {(() => {
+          const target =
+            swapExerciseIdx !== null && currentDay
+              ? currentDay.exercises[swapExerciseIdx]
+              : null;
+          const candidates = target ? getSwapCandidates(eligible, target, showAllSwaps) : [];
+          return (
+            <div className="space-y-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[var(--muted)]">
+                  Matched to {target?.bodyRegion === 'upper' ? 'Upper Body' : target?.bodyRegion === 'lower' ? 'Lower Body' : 'same area'} & your equipment ({(preferences?.equipment ?? ['bodyweight']).join(', ')}).
+                </p>
+                <label className="inline-flex items-center gap-1.5 text-xs text-[var(--muted)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showAllSwaps}
+                    onChange={(e) => setShowAllSwaps(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded"
+                  />
+                  <span>Show all body areas</span>
+                </label>
+              </div>
+              <ul className="divide-y divide-[var(--border)] max-h-80 overflow-y-auto pr-1">
+                {candidates.map((ex) => (
+                  <li key={ex.id} className="flex items-center justify-between gap-2 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <ExerciseDemoButton exercise={ex} />
+                      <div>
+                        <div className="font-medium">{ex.name}</div>
+                        <div className="text-xs text-[var(--muted)]">
+                          {ex.primaryMuscles.join(', ')} · {ex.difficulty}
+                        </div>
+                      </div>
+                    </div>
+                    <Button size="sm" variant="secondary" onClick={() => handleSwapExercise(ex.id)}>
+                      Select
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
       </NativeDialog>
     </div>
   );

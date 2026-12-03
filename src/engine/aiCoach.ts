@@ -2,6 +2,7 @@ import { EDUCATIONAL_TOPICS } from '../data/education';
 import { FOOD_CATALOG } from '../data/foods';
 import { EXERCISE_CATALOG } from '../data/exercises';
 import { findFoodAllergenConflicts } from './nutrition';
+import { buildGinniPromptDirectives } from './ginniPromptAgent';
 import {
   aiCoachResponseSchema,
   type AiCoachRequest,
@@ -32,6 +33,14 @@ export function buildPrivacyMinimizedCoachContext(params: {
   calorieTarget?: number;
   eligibleFoodIds: string[];
   eligibleExerciseIds: string[];
+  ageYears?: number;
+  bodyWeightKg?: number;
+  healthComfortTags?: string[];
+  movementLimitations?: string[];
+  safetyFlags?: Record<string, boolean>;
+  strengthBenchmark?: { dbBenchKg?: number; dbBenchReps?: number };
+  dailySummary?: AiCoachRequest['anonymizedContext']['dailySummary'];
+  recentHistory?: AiCoachRequest['anonymizedContext']['recentHistory'];
 }): AiCoachRequest['anonymizedContext'] {
   return {
     primaryGoal: params.primaryGoal,
@@ -42,6 +51,14 @@ export function buildPrivacyMinimizedCoachContext(params: {
     calorieTarget: params.calorieTarget,
     eligibleFoodIds: params.eligibleFoodIds.slice(0, 30),
     eligibleExerciseIds: params.eligibleExerciseIds.slice(0, 30),
+    ageYears: params.ageYears,
+    bodyWeightKg: params.bodyWeightKg,
+    healthComfortTags: params.healthComfortTags,
+    movementLimitations: params.movementLimitations,
+    safetyFlags: params.safetyFlags,
+    strengthBenchmark: params.strengthBenchmark,
+    dailySummary: params.dailySummary,
+    recentHistory: params.recentHistory,
   };
 }
 
@@ -156,21 +173,31 @@ export function buildDeterministicCoachResponse(req: AiCoachRequest): AiCoachRes
     };
   }
 
-  if (req.topicHint === 'workout_swap' || q.includes('workout') || q.includes('exercise') || q.includes('sore')) {
-    const safeExercises = EXERCISE_CATALOG.filter((e) => ctx.eligibleExerciseIds.includes(e.id)).slice(0, 3);
+  if (req.topicHint === 'workout_swap' || q.includes('workout') || q.includes('exercise') || q.includes('sore') || q.includes('weight') || q.includes('lat') || q.includes('chest')) {
+    const directives = buildGinniPromptDirectives(ctx);
+    const safeExercises = EXERCISE_CATALOG.filter(
+      (e) =>
+        ctx.eligibleExerciseIds.includes(e.id) &&
+        (!(ctx.experience === 'intermediate' || ctx.experience === 'advanced') || !e.isBodyweightOnly)
+    ).slice(0, 3);
+    const fallbackPool =
+      safeExercises.length > 0
+        ? safeExercises
+        : EXERCISE_CATALOG.filter((e) => ctx.eligibleExerciseIds.includes(e.id)).slice(0, 3);
+
     return {
-      summary: `Based on your ${ctx.experience} level and available equipment (${ctx.equipment.join(', ')}), here are eligible exercises you can rotate in.`,
-      recommendations: safeExercises.map(
+      summary: `Based on your ${ctx.experience} level and available equipment (${ctx.equipment.join(', ')}), here are tailored exercises matched to your comfort and strength.`,
+      recommendations: fallbackPool.map(
         (e) => `${e.name} (${e.primaryMuscles.join(', ')}): ${e.instructions}`
       ),
       assumptions: [
-        `Training experience: ${ctx.experience}`,
+        ...directives.trainingCalibrationDirectives.slice(0, 2),
         'Stopping 1–3 repetitions before failure keeps recovery steady.',
       ],
       safetyNotes: ['Stop any movement that causes sharp joint pain or dizziness.'],
       sourceIds: ['edu_resistance_progression'],
       recommendedFoodIds: [],
-      recommendedExerciseIds: safeExercises.map((e) => e.id),
+      recommendedExerciseIds: fallbackPool.map((e) => e.id),
       needsUserConfirmation: true,
       providerUsed: 'deterministic_rules_engine',
     };

@@ -1,19 +1,7 @@
 import * as React from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Activity,
-  CheckSquare,
-  Droplets,
-  Dumbbell,
-  Flame,
-  HeartPulse,
-  Info,
-  Leaf,
-  Moon,
-  Plus,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Info, Plus, SlidersHorizontal } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchUserBundle } from '../services/profileService';
 import {
@@ -25,9 +13,9 @@ import { fetchFoodBundle } from '../services/foodService';
 import { fetchWorkoutBundle } from '../services/workoutService';
 import { formatMinutesAsHoursMinutes, getLocalDateKey } from '../engine/trackers';
 import { kgToLb } from '../engine/calculations';
-import { Badge, Card } from '../components/ui/Card';
+import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { ProgressBar } from '../components/ui/ProgressBar';
+import { RadialRing } from '../components/ui/RadialRing';
 import { NativeDialog } from '../components/ui/Dialog';
 
 const GOAL_LABELS: Record<string, string> = {
@@ -74,10 +62,7 @@ export function DashboardPage() {
     return (
       <div className="space-y-4" aria-busy="true">
         <div className="h-8 w-56 rounded-lg bg-[var(--surface-subtle)] animate-pulse" />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="h-36 rounded-2xl bg-[var(--surface-subtle)] animate-pulse" />
-          <div className="h-36 rounded-2xl bg-[var(--surface-subtle)] animate-pulse" />
-        </div>
+        <div className="h-44 rounded-2xl bg-[var(--surface-subtle)] animate-pulse" />
       </div>
     );
   }
@@ -110,7 +95,6 @@ export function DashboardPage() {
     day: 'numeric',
   }).format(new Date());
 
-  // Live aggregated metrics for today's local date
   const todayWaterMl = (trackers?.waterLogs ?? [])
     .filter((w) => getLocalDateKey(new Date(w.loggedAt), tz) === todayKey)
     .reduce((sum, w) => sum + w.amountMl, 0);
@@ -181,212 +165,169 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Greeting & Date Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Editorial Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">
-            {todayFormatted}
+          <p className="text-xs font-medium uppercase tracking-widest text-[var(--muted)]">
+            {todayFormatted} · {GOAL_LABELS[profile.primaryGoal] ?? profile.primaryGoal}
           </p>
-          <h1 className="text-2xl font-bold sm:text-3xl mt-0.5">
+          <h1 className="text-2xl font-bold sm:text-3xl mt-1">
             Hello, {profile.displayName || 'Friend'}
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setExplainOpen(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setExplainOpen(true)}>
             <Info className="h-4 w-4" aria-hidden="true" />
-            How targets were calculated
+            Target assumptions
           </Button>
           <Link to="/onboarding">
-            <Button variant="ghost" size="sm">
+            <Button variant="secondary" size="sm">
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              Adjust setup
+              Edit profile
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Quick Actions Strip */}
-      <Card className="bg-[var(--primary-soft)] border-transparent p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Badge tone="primary">Today's Goal Summary</Badge>
-              <span className="text-xs text-[var(--muted)]">
-                {GOAL_LABELS[profile.primaryGoal] ?? profile.primaryGoal}
-              </span>
+      {/* Focal Daily Rhythm + Radial Rings */}
+      <Card className="p-6">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold">Today’s Rhythm</h2>
+              <p className="text-xs text-[var(--muted)] leading-relaxed">
+                {preferences && preferences.allergens.length > 0
+                  ? `Allergens strictly excluded: ${preferences.allergens.join(', ')}.`
+                  : 'Steady nourishment, hydration, and movement—no rigid streaks.'}
+              </p>
             </div>
-            <h2 className="text-lg font-bold text-[var(--text)]">
-              Quick daily actions
-            </h2>
-            <p className="text-xs text-[var(--muted)]">
-              {preferences && preferences.allergens.length > 0
-                ? `Hard allergen exclusions active: ${preferences.allergens.join(', ')}.`
-                : 'Log hydration, sleep, fiber, or a calm check-in in one tap.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/track?tab=food">
-              <Button size="sm">
+
+            <div className="flex flex-wrap gap-2">
+              <Link to="/track?tab=food">
+                <Button size="sm">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Log meal
+                </Button>
+              </Link>
+              <Button size="sm" variant="secondary" disabled={waterBusy} onClick={handleQuickWater250}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
-                Log meal
+                250 ml water
               </Button>
-            </Link>
-            <Button size="sm" variant="secondary" disabled={waterBusy} onClick={handleQuickWater250}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              250 ml water
-            </Button>
-            <Button size="sm" variant="secondary" disabled={fiberBusy} onClick={handleQuickFiber5}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              5 g fiber
-            </Button>
-            <Link to="/track?tab=sleep">
-              <Button size="sm" variant="secondary">Log sleep</Button>
-            </Link>
-            <Link to="/coach">
-              <Button size="sm" variant="ghost">Guidance & education</Button>
-            </Link>
+              <Button size="sm" variant="secondary" disabled={fiberBusy} onClick={handleQuickFiber5}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                5 g fiber
+              </Button>
+              <Link to="/track?tab=sleep">
+                <Button size="sm" variant="ghost">Log sleep</Button>
+              </Link>
+              <Link to="/coach">
+                <Button size="sm" variant="ghost">Guidance & education</Button>
+              </Link>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 flex flex-wrap items-center justify-around gap-4 border-t border-[var(--border)] pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+            {showCalories ? (
+              <RadialRing label="Calories" value={todayCalories} max={activeTarget.calorieTarget} unit="kcal" />
+            ) : (
+              <RadialRing label="Protein" value={todayProteinG} max={activeTarget.proteinG} unit="g" />
+            )}
+            <RadialRing label="Water" value={todayWaterMl} max={activeTarget.waterMl} unit="ml" />
+            <RadialRing label="Fiber" value={todayFiberG} max={activeTarget.fibreG} unit="g" />
           </div>
         </div>
       </Card>
 
-      {/* Core Daily Modules (Derived 100% from Saved Entries & Targets) */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="space-y-4">
+      {/* Editorial Asymmetric Detail Grid */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <Card className="lg:col-span-7 p-6 space-y-5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Droplets className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-              <h2 className="font-semibold text-base">Hydration & Sleep</h2>
+            <div>
+              <h2 className="font-semibold text-base">
+                {showCalories ? 'Nourishment & Macros' : 'Protein & Fiber Balance'}
+              </h2>
+              <p className="text-xs text-[var(--muted)] mt-0.5">
+                {todayMeals.length} meal entry(s) recorded today · estimates only
+              </p>
             </div>
-            <Link to="/track?tab=water" className="text-xs font-medium text-[var(--primary)] hover:underline">
+            <Link to="/track?tab=food" className="text-xs font-semibold text-[var(--primary)] hover:underline">
               Open logger
             </Link>
           </div>
 
-          <ProgressBar label="Water" value={todayWaterMl} max={activeTarget.waterMl} unit="ml" />
+          <div className="grid grid-cols-3 divide-x divide-[var(--border)] border-y border-[var(--border)] py-4">
+            <div className="pr-3">
+              <div className="text-xs text-[var(--muted)]">Protein</div>
+              <div className="text-lg font-bold tabular-nums mt-0.5">{todayProteinG} g</div>
+              <div className="text-[11px] text-[var(--muted)] tabular-nums">Target {activeTarget.proteinG} g</div>
+            </div>
+            <div className="px-3">
+              <div className="text-xs text-[var(--muted)]">Carbs</div>
+              <div className="text-lg font-bold tabular-nums mt-0.5">{todayCarbsG} g</div>
+              <div className="text-[11px] text-[var(--muted)] tabular-nums">Target {activeTarget.carbsG} g</div>
+            </div>
+            <div className="pl-3">
+              <div className="text-xs text-[var(--muted)]">Fat</div>
+              <div className="text-lg font-bold tabular-nums mt-0.5">{todayFatG} g</div>
+              <div className="text-[11px] text-[var(--muted)] tabular-nums">Target {activeTarget.fatG} g</div>
+            </div>
+          </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 flex items-center gap-2.5">
-              <Moon className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" aria-hidden="true" />
-              <div>
-                <div className="text-[11px] text-[var(--muted)]">Latest sleep</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {latestSleep
-                    ? formatMinutesAsHoursMinutes(latestSleep.durationMinutes)
-                    : `Goal ${sleepGoalHours}h${sleepGoalMins ? ` ${sleepGoalMins}m` : ''}`}
-                </div>
-              </div>
-            </div>
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 flex items-center gap-2.5">
-              <HeartPulse className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" aria-hidden="true" />
-              <div>
-                <div className="text-[11px] text-[var(--muted)]">Check-in</div>
-                <div className="text-sm font-bold capitalize">
-                  {latestCheckin?.recoveryRating ?? 'Not logged'}
-                </div>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
+            <span>
+              Schedule: <strong className="text-[var(--text)]">{profile.trainingDaysPerWeek} days/wk</strong> ·{' '}
+              {profile.sessionDurationMinutes} min · {profile.trainingExperience} ·{' '}
+              {(workoutBundle?.workoutLogs ?? []).filter((w) => w.workoutDate === todayKey).length > 0
+                ? `${(workoutBundle?.workoutLogs ?? []).filter((w) => w.workoutDate === todayKey).length} workout logged today`
+                : `${workoutBundle?.workoutLogs.length ?? 0} total sessions`}
+            </span>
+            <Link to="/plan" className="font-semibold text-[var(--primary)] hover:underline">
+              View weekly plan →
+            </Link>
           </div>
         </Card>
 
-        <Card className="space-y-4">
+        <Card className="lg:col-span-5 p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Leaf className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-              <h2 className="font-semibold text-base">Fiber, Movement & Habits</h2>
-            </div>
-            <Link to="/track?tab=fiber" className="text-xs font-medium text-[var(--primary)] hover:underline">
-              Update
+            <h2 className="font-semibold text-base">Recovery & Habits</h2>
+            <Link to="/track?tab=water" className="text-xs font-semibold text-[var(--primary)] hover:underline">
+              Update logs
             </Link>
           </div>
 
-          <ProgressBar label="Fiber" value={todayFiberG} max={activeTarget.fibreG} unit="g" />
-
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 flex items-center gap-2.5">
-              <Activity className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" aria-hidden="true" />
-              <div>
-                <div className="text-[11px] text-[var(--muted)]">Movement</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {todaySteps.toLocaleString()} steps
-                </div>
-              </div>
+          <dl className="divide-y divide-[var(--border)] text-sm">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--muted)]">Sleep</dt>
+              <dd className="font-semibold tabular-nums">
+                {latestSleep
+                  ? formatMinutesAsHoursMinutes(latestSleep.durationMinutes)
+                  : `Goal ${sleepGoalHours}h${sleepGoalMins ? ` ${sleepGoalMins}m` : ''}`}
+              </dd>
             </div>
-            <div className="rounded-xl bg-[var(--surface-subtle)] p-3 flex items-center gap-2.5">
-              <CheckSquare className="h-4.5 w-4.5 text-[var(--primary)] shrink-0" aria-hidden="true" />
-              <div>
-                <div className="text-[11px] text-[var(--muted)]">Habits</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {completedHabits} of {totalHabits}
-                </div>
-              </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--muted)]">Readiness</dt>
+              <dd className="font-semibold capitalize">{latestCheckin?.recoveryRating ?? 'Not logged'}</dd>
             </div>
-          </div>
-        </Card>
-      </div>
-
-      {/* Energy & Macros + Training/Weight Row */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {showCalories && (
-          <Card className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Flame className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-                <h2 className="font-semibold text-base">Energy & Macros</h2>
-              </div>
-              <Badge>Estimate</Badge>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--muted)]">Movement</dt>
+              <dd className="font-semibold tabular-nums">{todaySteps.toLocaleString()} steps</dd>
             </div>
-            <ProgressBar label="Calories" value={todayCalories} max={activeTarget.calorieTarget} unit="kcal" />
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-[var(--surface-subtle)] p-2">
-                <div className="text-[11px] text-[var(--muted)]">Protein</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {todayProteinG} / {activeTarget.proteinG} g
-                </div>
-              </div>
-              <div className="rounded-xl bg-[var(--surface-subtle)] p-2">
-                <div className="text-[11px] text-[var(--muted)]">Carbs</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {todayCarbsG} / {activeTarget.carbsG} g
-                </div>
-              </div>
-              <div className="rounded-xl bg-[var(--surface-subtle)] p-2">
-                <div className="text-[11px] text-[var(--muted)]">Fat</div>
-                <div className="text-sm font-bold tabular-nums">
-                  {todayFatG} / {activeTarget.fatG} g
-                </div>
-              </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[var(--muted)]">Daily habits</dt>
+              <dd className="font-semibold tabular-nums">
+                {completedHabits} of {totalHabits}
+              </dd>
             </div>
-            <Link to="/track?tab=food" className="text-xs font-medium text-[var(--primary)] hover:underline inline-block">
-              Open food logger ({todayMeals.length} logged today)
-            </Link>
-          </Card>
-        )}
-
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Dumbbell className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-              <h2 className="font-semibold text-base">Training & Baseline</h2>
-            </div>
-            <Link to="/track?tab=workout" className="text-xs font-medium text-[var(--primary)] hover:underline">
-              Log workout
-            </Link>
-          </div>
-          <p className="text-sm text-[var(--muted)]">
-            Schedule: <strong className="text-[var(--text)]">{profile.trainingDaysPerWeek} days/week</strong> ·{' '}
-            {profile.sessionDurationMinutes} min · {profile.trainingExperience}
-          </p>
-          {showWeight && (
-            <p className="text-sm text-[var(--muted)] tabular-nums">
-              Latest recorded weight: <strong className="text-[var(--text)]">{displayWeight}</strong>
-              {activeTarget.bmi ? ` · BMI screening ${activeTarget.bmi}` : ''}
-            </p>
-          )}
-          <p className="text-xs text-[var(--muted)]">
-            {(workoutBundle?.workoutLogs ?? []).filter((w) => w.workoutDate === todayKey).length > 0
-              ? `Completed ${(workoutBundle?.workoutLogs ?? []).filter((w) => w.workoutDate === todayKey).length} workout session(s) today.`
-              : `Total sessions logged: ${workoutBundle?.workoutLogs.length ?? 0}. View your day-wise schedule in Plan.`}
-          </p>
+            {showWeight && (
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[var(--muted)]">Body weight</dt>
+                <dd className="font-semibold tabular-nums">
+                  {displayWeight}
+                  {activeTarget.bmi ? ` · BMI ${activeTarget.bmi}` : ''}
+                </dd>
+              </div>
+            )}
+          </dl>
         </Card>
       </div>
 

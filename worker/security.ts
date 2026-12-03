@@ -6,7 +6,18 @@ export interface WorkerEnv {
     run: (
       model: string,
       input: Record<string, unknown>
-    ) => Promise<{ response?: string; description?: string }>;
+    ) => Promise<
+      | {
+          response?: string | Record<string, unknown>;
+          description?: string;
+          text?: string;
+          choices?: Array<{ message?: { content?: string | null } }>;
+        }
+      | ReadableStream<Uint8Array>
+      | Uint8Array
+      | ArrayBuffer
+      | Response
+    >;
   };
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
@@ -22,7 +33,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
   'Content-Security-Policy':
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; media-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
 };
 
 // Sliding-window in-memory rate limiter per Worker isolate (IP + route key)

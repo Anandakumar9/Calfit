@@ -5,6 +5,7 @@ import { Check, Dumbbell, Plus, Timer, Trash2, TrendingUp } from 'lucide-react';
 import { EXERCISE_CATALOG } from '../../data/exercises';
 import { filterEligibleExercises } from '../../engine/exerciseEligibility';
 import { evaluateDoubleProgression } from '../../engine/progression';
+import { recommendStartingWeights } from '../../engine/weightRecommender';
 import { getLocalDateKey } from '../../engine/trackers';
 import { kgToLb, lbToKg } from '../../engine/calculations';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +18,7 @@ import {
   saveActiveWorkoutDraft,
   type LoggedExerciseRecord,
 } from '../../services/workoutService';
+import { ExerciseDemoButton } from './ExerciseMotionDemo';
 import { Badge, Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { Field, inputBaseClass } from '../ui/Field';
@@ -79,26 +81,50 @@ export function WorkoutLoggerPanel() {
     }
 
     const plan = workoutBundle?.activeWorkoutPlan?.scheduleData;
+    const p = userBundle?.profile;
     if (plan) {
       const firstTrainingDay =
         plan.days.find((d) => d.sessionType === 'resistance') ?? plan.days[0];
       if (firstTrainingDay && firstTrainingDay.exercises.length > 0) {
         setSessionTitle(firstTrainingDay.title);
         setExercises(
-          firstTrainingDay.exercises.map((ex) => ({
-            exerciseId: ex.exerciseId,
-            exerciseName: ex.name,
-            repRange: ex.repRange,
-            sets: Array.from({ length: ex.sets }, () => ({
-              reps: 10,
-              weightKg: 0,
-              completed: false,
-            })),
-          }))
+          firstTrainingDay.exercises.map((ex) => {
+            const catItem = EXERCISE_CATALOG.find((c) => c.id === ex.exerciseId);
+            const benchKg = userBundle?.preferences?.privacyPreferences?.db_bench_kg;
+            const benchReps = userBundle?.preferences?.privacyPreferences?.db_bench_reps;
+            const rec =
+              catItem && p
+                ? recommendStartingWeights({
+                    exercise: catItem,
+                    trainingExperience: p.trainingExperience,
+                    bodyWeightKg: p.currentWeightKg,
+                    ageYears: p.ageYears,
+                    dbBenchPerHandKg: typeof benchKg === 'number' ? benchKg : null,
+                    dbBenchReps: typeof benchReps === 'number' ? benchReps : null,
+                  })
+                : null;
+            return {
+              exerciseId: ex.exerciseId,
+              exerciseName: ex.name,
+              repRange: ex.repRange,
+              sets:
+                rec && rec.suggestedSets.length > 0
+                  ? rec.suggestedSets.map((s) => ({
+                      reps: s.reps,
+                      weightKg: s.weightKg,
+                      completed: false,
+                    }))
+                  : Array.from({ length: ex.sets }, () => ({
+                      reps: 10,
+                      weightKg: 0,
+                      completed: false,
+                    })),
+            };
+          })
         );
       }
     }
-  }, [user, workoutBundle?.activeWorkoutPlan]);
+  }, [user, workoutBundle?.activeWorkoutPlan, userBundle]);
 
   // Persist active workout draft on changes (survives refresh/backgrounding)
   React.useEffect(() => {
@@ -141,16 +167,37 @@ export function WorkoutLoggerPanel() {
   function addExerciseToSession(exerciseId: string) {
     const found = EXERCISE_CATALOG.find((e) => e.id === exerciseId);
     if (!found) return;
+    const p = userBundle?.profile;
+    const benchKg = userBundle?.preferences?.privacyPreferences?.db_bench_kg;
+    const benchReps = userBundle?.preferences?.privacyPreferences?.db_bench_reps;
+    const rec = p
+      ? recommendStartingWeights({
+          exercise: found,
+          trainingExperience: p.trainingExperience,
+          bodyWeightKg: p.currentWeightKg,
+          ageYears: p.ageYears,
+          dbBenchPerHandKg: typeof benchKg === 'number' ? benchKg : null,
+          dbBenchReps: typeof benchReps === 'number' ? benchReps : null,
+        })
+      : null;
+
     setExercises((prev) => [
       ...prev,
       {
         exerciseId: found.id,
         exerciseName: found.name,
         repRange: '8–12',
-        sets: [
-          { reps: 10, weightKg: 0, completed: false },
-          { reps: 10, weightKg: 0, completed: false },
-        ],
+        sets:
+          rec && rec.suggestedSets.length > 0
+            ? rec.suggestedSets.map((s) => ({
+                reps: s.reps,
+                weightKg: s.weightKg,
+                completed: false,
+              }))
+            : [
+                { reps: 10, weightKg: 0, completed: false },
+                { reps: 10, weightKg: 0, completed: false },
+              ],
       },
     ]);
     setAddExerciseId('');
@@ -287,9 +334,15 @@ export function WorkoutLoggerPanel() {
                     className="rounded-2xl border border-[var(--border)] p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-semibold text-base">{ex.exerciseName}</h3>
-                        <p className="text-xs text-[var(--muted)]">Target range: {ex.repRange} reps</p>
+                      <div className="flex items-start gap-3">
+                        {(() => {
+                          const cat = EXERCISE_CATALOG.find((c) => c.id === ex.exerciseId);
+                          return cat ? <ExerciseDemoButton exercise={cat} /> : null;
+                        })()}
+                        <div>
+                          <h3 className="font-semibold text-base">{ex.exerciseName}</h3>
+                          <p className="text-xs text-[var(--muted)]">Target range: {ex.repRange} reps</p>
+                        </div>
                       </div>
                       <button
                         type="button"

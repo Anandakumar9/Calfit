@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { filterEligibleExercises } from '../../src/engine/exerciseEligibility';
-import { generateWeeklyWorkoutPlan } from '../../src/engine/workoutPlanner';
+import { generateWeeklyWorkoutPlan, getSwapCandidates } from '../../src/engine/workoutPlanner';
 import { adaptTodayWorkout } from '../../src/engine/readiness';
 import { evaluateDoubleProgression } from '../../src/engine/progression';
+import { recommendStartingWeights } from '../../src/engine/weightRecommender';
+import { EXERCISE_CATALOG } from '../../src/data/exercises';
 
 describe('PRD Section 59: 12 Personalisation & Safety Test Personas', () => {
   it('1. Beginner adult with no equipment receives bodyweight-only conservative full-body plan', () => {
@@ -270,5 +272,65 @@ describe('Double progression rules', () => {
     expect(res.action).toBe('suggest_load_increase');
     expect(res.suggestedNextWeightKg).toBe(22.5);
     expect(res.requiresUserConfirmation).toBe(true);
+  });
+});
+
+describe('Gym prioritization, upper/lower swap filtering & starting weights', () => {
+  it('intermediate gym lifter gets loaded gym/dumbbell lifts rather than light bands or prone Y-T', () => {
+    const plan = generateWeeklyWorkoutPlan({
+      equipment: ['full_gym'],
+      movementLimitations: [],
+      trainingExperience: 'intermediate',
+      primaryGoal: 'build_muscle',
+      trainingDaysPerWeek: 4,
+      sessionDurationMinutes: 45,
+    });
+    const resistanceDays = plan.days.filter((d) => d.sessionType === 'resistance');
+    const allIds = resistanceDays.flatMap((d) => d.exercises.map((e) => e.exerciseId));
+    expect(allIds).not.toContain('ex_band_row');
+    expect(allIds).not.toContain('ex_prone_y_t_w');
+    expect(allIds).not.toContain('ex_band_chest_press');
+  });
+
+  it('swap candidates for an upper-body exercise exclude lower-body exercises by default', () => {
+    const { eligible } = filterEligibleExercises({
+      equipment: ['full_gym'],
+      movementLimitations: [],
+      trainingExperience: 'intermediate',
+    });
+    const upperPull = eligible.find((e) => e.id === 'ex_lat_pulldown')!;
+    const swaps = getSwapCandidates(eligible, {
+      exerciseId: upperPull.id,
+      pattern: upperPull.pattern,
+      muscleGroupCategory: upperPull.muscleGroupCategory,
+      bodyRegion: upperPull.bodyRegion,
+    });
+    expect(swaps.length).toBeGreaterThan(2);
+    expect(swaps.every((s) => s.bodyRegion === 'upper')).toBe(true);
+    expect(swaps.some((s) => s.muscleGroupCategory === 'legs')).toBe(false);
+  });
+
+  it('recommends realistic warm-up & working weights for a 25kg DB bench intermediate lifter and gentler weights for beginners', () => {
+    const latPulldown = EXERCISE_CATALOG.find((e) => e.id === 'ex_lat_pulldown')!;
+    const intRec = recommendStartingWeights({
+      exercise: latPulldown,
+      trainingExperience: 'intermediate',
+      bodyWeightKg: 75,
+      ageYears: 28,
+      dbBenchPerHandKg: 25,
+      dbBenchReps: 12,
+    });
+    expect(intRec.workingWeightKg).toBeGreaterThanOrEqual(35);
+    expect(intRec.suggestedSets[0].kind).toBe('Warm-up');
+    expect(intRec.suggestedSets.length).toBe(4);
+
+    const begRec = recommendStartingWeights({
+      exercise: latPulldown,
+      trainingExperience: 'beginner',
+      bodyWeightKg: 60,
+      ageYears: 58,
+    });
+    expect(begRec.workingWeightKg).toBeLessThan(intRec.workingWeightKg);
+    expect(begRec.suggestedSets.length).toBe(2);
   });
 });

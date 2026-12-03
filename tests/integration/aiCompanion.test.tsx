@@ -23,8 +23,8 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     fireEvent.click(await screen.findByRole('button', { name: /confirm & save targets/i }));
     expect(await screen.findByRole('heading', { name: /hello, anand/i })).toBeInTheDocument();
 
-    // Open center AI Avatar
-    const aiButtons = screen.getAllByRole('button', { name: /open calfit ai avatar/i });
+    // Open center Ginni AI Avatar
+    const aiButtons = screen.getAllByRole('button', { name: /open ginni ai avatar/i });
     fireEvent.click(aiButtons[0]);
 
     expect(
@@ -43,8 +43,8 @@ describe('Center AI Companion greeting, voice toggle sync, vitamins & meal ideas
     fireEvent.click(screen.getByRole('button', { name: /vitamins & protein/i }));
     expect(await screen.findByText(/vitamin b12/i)).toBeInTheDocument();
 
-    // Submit breakfast ingredient prompt
-    const input = screen.getByLabelText(/ask calfit ai assistant/i);
+    // Submit breakfast ingredient prompt in secondary text bar
+    const input = screen.getByLabelText(/ask ginni ai assistant/i);
     fireEvent.change(input, {
       target: {
         value: 'I want to make breakfast. I had these items: brown bread, two eggs, and some milk',

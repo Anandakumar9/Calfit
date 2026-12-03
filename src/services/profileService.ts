@@ -40,6 +40,9 @@ export interface UserPreferencesRecord {
     weight_tracking_enabled: boolean;
     calorie_tracking_enabled: boolean;
     ai_voice_enabled?: boolean;
+    db_bench_kg?: number | null;
+    db_bench_reps?: number | null;
+    health_comfort_tags?: string[];
   };
 }
 
@@ -286,6 +289,9 @@ export async function saveOnboardingAndTargets(params: {
         privacyPreferences: {
           weight_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
           calorie_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
+          db_bench_kg: values.dbBenchPerHandKg ?? null,
+          db_bench_reps: values.dbBenchReps ?? null,
+          health_comfort_tags: values.healthComfortTags ?? [],
         },
       },
       activeTarget: {
@@ -364,6 +370,9 @@ export async function saveOnboardingAndTargets(params: {
     privacy_preferences: {
       weight_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
       calorie_tracking_enabled: !values.safetyFlags.eatingDisorderHistory,
+      db_bench_kg: values.dbBenchPerHandKg ?? null,
+      db_bench_reps: values.dbBenchReps ?? null,
+      health_comfort_tags: values.healthComfortTags ?? [],
     },
   });
   if (prefErr) throw prefErr;
@@ -424,6 +433,9 @@ export async function updatePrivacyToggles(params: {
     weight_tracking_enabled: boolean;
     calorie_tracking_enabled: boolean;
     ai_voice_enabled?: boolean;
+    db_bench_kg?: number | null;
+    db_bench_reps?: number | null;
+    health_comfort_tags?: string[];
   };
 }) {
   if (params.isDemo || !supabase) {

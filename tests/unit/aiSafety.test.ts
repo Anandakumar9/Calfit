@@ -4,6 +4,7 @@ import {
   buildPrivacyMinimizedCoachContext,
   validateAndSanitizeAiResponse,
 } from '../../src/engine/aiCoach';
+import { buildGinniPromptDirectives } from '../../src/engine/ginniPromptAgent';
 
 describe('AI Coach safety validation & deterministic fallback', () => {
   const ctx = buildPrivacyMinimizedCoachContext({
@@ -73,5 +74,42 @@ describe('AI Coach safety validation & deterministic fallback', () => {
     });
     expect(res.recommendedFoodIds).not.toContain('food_peanut_butter');
     expect(res.recommendations.length).toBeGreaterThan(0);
+  });
+
+  it('Ginni prompt engineer adapts directives for older adults, medical comfort & 25kg DB bench strength', () => {
+    const olderDirectives = buildGinniPromptDirectives(
+      buildPrivacyMinimizedCoachContext({
+        primaryGoal: 'general_fitness',
+        experience: 'beginner',
+        dietaryPattern: 'vegetarian',
+        allergens: ['Dairy / Milk'],
+        equipment: ['bodyweight'],
+        ageYears: 61,
+        healthComfortTags: ['blood_sugar_steady', 'bp_heart_friendly', 'joint_care_arthritis'],
+        safetyFlags: { healthConditionOrMedication: true },
+        eligibleFoodIds: ['food_dal_cooked'],
+        eligibleExerciseIds: ['ex_brisk_walk'],
+      })
+    );
+    expect(olderDirectives.clinicalSafetyDirectives.join(' ')).toContain('Older adult');
+    expect(olderDirectives.clinicalSafetyDirectives.join(' ')).toContain('Dairy / Milk');
+    expect(olderDirectives.nutritionCalibrationDirectives.join(' ')).toContain('Blood-sugar');
+    expect(olderDirectives.nutritionCalibrationDirectives.join(' ')).toContain('lower-sodium');
+
+    const lifterDirectives = buildGinniPromptDirectives(
+      buildPrivacyMinimizedCoachContext({
+        primaryGoal: 'build_muscle',
+        experience: 'intermediate',
+        dietaryPattern: 'omnivore',
+        allergens: [],
+        equipment: ['full_gym'],
+        ageYears: 28,
+        strengthBenchmark: { dbBenchKg: 25, dbBenchReps: 12 },
+        eligibleFoodIds: [],
+        eligibleExerciseIds: ['ex_lat_pulldown'],
+      })
+    );
+    expect(lifterDirectives.trainingCalibrationDirectives.join(' ')).toContain('25 kg');
+    expect(lifterDirectives.trainingCalibrationDirectives.join(' ')).toContain('NEVER suggest light resistance-band');
   });
 });

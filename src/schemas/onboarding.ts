@@ -60,6 +60,14 @@ export const onboardingFormSchema = z.object({
   sessionDurationMinutes: z.coerce.number().int().min(15).max(180).default(45),
   equipment: z.array(z.string()).default(['bodyweight']),
   movementLimitations: z.array(z.string()).default([]),
+  dbBenchPerHandKg: z.preprocess(
+    (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+    z.number().min(1).max(150).nullable().optional()
+  ),
+  dbBenchReps: z.preprocess(
+    (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+    z.number().int().min(1).max(50).nullable().optional()
+  ),
 
   // Step 4: Food Preferences & Allergies
   dietaryPattern: z
@@ -97,6 +105,7 @@ export const onboardingFormSchema = z.object({
       eatingDisorderHistory: false,
       healthConditionOrMedication: false,
     }),
+  healthComfortTags: z.array(z.string()).default([]),
 });
 
 export type OnboardingFormValues = z.infer<typeof onboardingFormSchema>;

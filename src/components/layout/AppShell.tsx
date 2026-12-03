@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="mt-3 flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3.5 text-sm font-medium text-[var(--primary-ink)] hover:bg-[var(--primary-hover)] cursor-pointer shadow-xs"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>AI Voice & Camera</span>
+          <span>Talk to Ginni</span>
         </button>
       </aside>
 
@@ -111,13 +111,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => openCompanion('chat')}
-          aria-label="Open Calfit AI Avatar"
+          aria-label="Open Ginni AI Avatar"
           className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-semibold text-[var(--text)] shadow-lg hover:bg-[var(--primary-soft)] cursor-pointer"
         >
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span>Ask Calfit</span>
+          <span>Ask Ginni</span>
         </button>
         <button
           type="button"
@@ -167,11 +167,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => openCompanion('chat')}
-              aria-label="Open Calfit AI Avatar"
+              aria-label="Open Ginni AI Avatar"
               className="-mt-4 inline-flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-ink)] shadow-lg ring-4 ring-[var(--surface)] cursor-pointer"
             >
               <Sparkles className="h-5 w-5" aria-hidden="true" />
-              <span className="text-[9px] font-bold leading-none mt-0.5">AI</span>
+              <span className="text-[9px] font-bold leading-none mt-0.5">Ginni</span>
             </button>
           </li>
 

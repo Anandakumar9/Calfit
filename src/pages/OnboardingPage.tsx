@@ -69,6 +69,14 @@ const LIMITATION_OPTIONS = [
   { id: 'low_impact_only', label: 'Prefer low-impact / no jumping' },
 ];
 
+const HEALTH_COMFORT_OPTIONS = [
+  { id: 'blood_sugar_steady', label: 'Blood-sugar-steady whole foods & higher fiber' },
+  { id: 'bp_heart_friendly', label: 'Heart & blood-pressure-friendly lower-sodium choices' },
+  { id: 'joint_care_arthritis', label: 'Joint comfort / arthritis-friendly exercises' },
+  { id: 'gentle_digestion', label: 'Gentle digestion / low-acid meals' },
+  { id: 'longevity_balance_55plus', label: 'Healthy ageing & balance / stability focus' },
+];
+
 const DEFAULT_VALUES: OnboardingFormValues = {
   displayName: '',
   ageYears: 28,
@@ -87,6 +95,8 @@ const DEFAULT_VALUES: OnboardingFormValues = {
   sessionDurationMinutes: 45,
   equipment: ['bodyweight'],
   movementLimitations: [],
+  dbBenchPerHandKg: null,
+  dbBenchReps: null,
   dietaryPattern: 'omnivore',
   allergens: [],
   customAllergens: '',
@@ -106,6 +116,7 @@ const DEFAULT_VALUES: OnboardingFormValues = {
     eatingDisorderHistory: false,
     healthConditionOrMedication: false,
   },
+  healthComfortTags: [],
 };
 
 export function OnboardingPage() {
@@ -180,6 +191,9 @@ export function OnboardingPage() {
           mealCount: pr?.mealCount ?? 3,
           equipment: pr?.equipment ?? ['bodyweight'],
           movementLimitations: pr?.movementLimitations ?? [],
+          dbBenchPerHandKg: pr?.privacyPreferences?.db_bench_kg ?? null,
+          dbBenchReps: pr?.privacyPreferences?.db_bench_reps ?? null,
+          healthComfortTags: pr?.privacyPreferences?.health_comfort_tags ?? [],
           averageSleepHours: pr?.sleepRoutine?.averageSleepHours ?? 7,
           sleepQuality: pr?.sleepRoutine?.sleepQuality ?? 3,
           stressLevel: (pr?.sleepRoutine?.stressLevel as 'low' | 'moderate' | 'high') ?? 'moderate',
@@ -298,9 +312,12 @@ export function OnboardingPage() {
     }
   }
 
-  function toggleArrayValue(field: 'equipment' | 'movementLimitations' | 'allergens' | 'cuisinePreferences', item: string) {
+  function toggleArrayValue(
+    field: 'equipment' | 'movementLimitations' | 'allergens' | 'cuisinePreferences' | 'healthComfortTags',
+    item: string
+  ) {
     setValues((prev) => {
-      const list = prev[field];
+      const list = prev[field] ?? [];
       const next = list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
       return { ...prev, [field]: next };
     });
@@ -726,6 +743,57 @@ export function OnboardingPage() {
                     </div>
                   </fieldset>
 
+                  {(values.trainingExperience === 'intermediate' ||
+                    values.trainingExperience === 'advanced') && (
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4 space-y-3">
+                      <div>
+                        <p className="text-sm font-medium">
+                          Optional strength benchmark (for starting weights)
+                        </p>
+                        <p className="text-xs text-[var(--muted)]">
+                          Share one comfortable lift—like dumbbell chest press (kg per hand & reps)—so Calfit and Ginni calibrate your starting weights accurately.
+                        </p>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field id="dbBenchKg" label="Dumbbell press (kg per hand)">
+                          <input
+                            id="dbBenchKg"
+                            type="number"
+                            step="0.5"
+                            min={1}
+                            max={150}
+                            placeholder="e.g., 25"
+                            value={values.dbBenchPerHandKg ?? ''}
+                            onChange={(e) =>
+                              setValues((p) => ({
+                                ...p,
+                                dbBenchPerHandKg: e.target.value ? Number(e.target.value) : null,
+                              }))
+                            }
+                            className={inputBaseClass}
+                          />
+                        </Field>
+                        <Field id="dbBenchReps" label="Comfortable reps">
+                          <input
+                            id="dbBenchReps"
+                            type="number"
+                            min={1}
+                            max={50}
+                            placeholder="e.g., 12"
+                            value={values.dbBenchReps ?? ''}
+                            onChange={(e) =>
+                              setValues((p) => ({
+                                ...p,
+                                dbBenchReps: e.target.value ? Number(e.target.value) : null,
+                              }))
+                            }
+                            className={inputBaseClass}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  )}
+
                   <fieldset className="space-y-2">
                     <legend className="text-sm font-medium">
                       Movements to avoid or keep gentle (optional)
@@ -947,6 +1015,31 @@ export function OnboardingPage() {
                       <span className="text-sm leading-relaxed">{item.label}</span>
                     </label>
                   ))}
+
+                  <fieldset className="space-y-2 pt-2">
+                    <legend className="text-sm font-medium">
+                      Health comfort & longevity priorities (optional — guides Ginni & meal/exercise picks)
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
+                      {HEALTH_COMFORT_OPTIONS.map((tag) => {
+                        const active = (values.healthComfortTags ?? []).includes(tag.id);
+                        return (
+                          <button
+                            key={tag.id}
+                            type="button"
+                            onClick={() => toggleArrayValue('healthComfortTags', tag.id)}
+                            className={`min-h-[38px] rounded-full border px-3.5 text-xs font-medium cursor-pointer text-left ${
+                              active
+                                ? 'border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]'
+                                : 'border-[var(--border)] text-[var(--muted)]'
+                            }`}
+                          >
+                            {tag.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
                 </div>
               )}
 
