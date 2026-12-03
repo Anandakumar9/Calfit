@@ -231,7 +231,8 @@ async function handleCoach(request: Request, env: WorkerEnv): Promise<Response> 
       const qwenResult = await env.AI.run(COACH_PRIMARY_MODEL, {
         messages,
         chat_template_kwargs: { enable_thinking: false },
-        max_tokens: 550,
+        response_format: { type: 'json_object' },
+        max_completion_tokens: 650,
       });
       const parsed = normalizeCoachPayload(extractJsonPayload(qwenResult) ?? {});
       if (parsed) {
@@ -239,8 +240,35 @@ async function handleCoach(request: Request, env: WorkerEnv): Promise<Response> 
           headers: { 'X-AI-Provider': 'cloudflare-qwen3.8-27b' },
         });
       }
-    } catch {
-      // Fall through cleanly to secondary Workers AI model
+      console.error(JSON.stringify({ message: 'qwen_unparsed', rawType: typeof qwenResult }));
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: 'qwen_primary_failed',
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+      try {
+        const qwenRetry = await env.AI.run(COACH_PRIMARY_MODEL, {
+          messages,
+          reasoning_effort: 'low',
+          response_format: { type: 'json_object' },
+          max_completion_tokens: 800,
+        });
+        const parsedRetry = normalizeCoachPayload(extractJsonPayload(qwenRetry) ?? {});
+        if (parsedRetry) {
+          return Response.json(parsedRetry, {
+            headers: { 'X-AI-Provider': 'cloudflare-qwen3.8-27b' },
+          });
+        }
+      } catch (retryErr) {
+        console.error(
+          JSON.stringify({
+            message: 'qwen_retry_failed',
+            error: retryErr instanceof Error ? retryErr.message : String(retryErr),
+          })
+        );
+      }
     }
 
     try {
